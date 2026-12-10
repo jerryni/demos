@@ -1,0 +1,13 @@
+{
+  "name": "aws-todo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "test:e2e": "playwright test",
+    "dev": "uv run python scripts/local_server.py"
+  },
+  "dependencies": { "aws4fetch": "1.0.20" },
+  "devDependencies": { "@playwright/test": "1.65.2", "esbuild": "0.28.2" }
+}

@@ -1,0 +1,40 @@
+let urls = Resources.*[ Type == 'AWS::Lambda::Url' ]
+let tables = Resources.*[ Type == 'AWS::DynamoDB::Table' ]
+let identities = Resources.*[ Type == 'AWS::Cognito::IdentityPool' ]
+let users = Resources.*[ Type == 'AWS::Cognito::UserPool' ]
+let clients = Resources.*[ Type == 'AWS::Cognito::UserPoolClient' ]
+let logs = Resources.*[ Type == 'AWS::Logs::LogGroup' ]
+let functions = Resources.*[ Type == 'AWS::Lambda::Function' ]
+
+rule authenticated_endpoints {
+    %urls.Properties.AuthType == 'AWS_IAM'
+}
+rule retained_bounded_database {
+    %tables.DeletionPolicy == 'Retain'
+    %tables.UpdateReplacePolicy == 'Retain'
+    %tables.Properties.BillingMode == 'PROVISIONED'
+    %tables.Properties.ProvisionedThroughput.ReadCapacityUnits <= 5
+    %tables.Properties.ProvisionedThroughput.WriteCapacityUnits <= 5
+}
+rule no_guest_identities {
+    %identities.Properties.AllowUnauthenticatedIdentities == false
+}
+rule private_user_registration {
+    %users.Properties.AdminCreateUserConfig.AllowAdminCreateUserOnly == true
+    %users.Properties.Policies.PasswordPolicy.MinimumLength >= 12
+    %users.Properties.UserPoolTier == 'LITE'
+}
+rule browser_client_security {
+    %clients.Properties.GenerateSecret == false
+    %clients.Properties.EnableTokenRevocation == true
+    %clients.Properties.AccessTokenValidity <= 15
+    %clients.Properties.RefreshTokenValidity == 1
+}
+rule bounded_log_retention {
+    %logs.Properties.RetentionInDays <= 7
+}
+rule scale_to_zero_functions {
+    %functions.Properties.VpcConfig !exists
+    %functions.Properties.MemorySize <= 256
+    %functions.Properties.Timeout <= 60
+}
