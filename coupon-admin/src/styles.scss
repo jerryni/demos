@@ -1,0 +1,348 @@
+@use "@angular/material" as mat;
+@include mat.core();
+$green: (
+  50: #f0f5ec,
+  100: #d9e6cf,
+  200: #b7cba5,
+  300: #93af7c,
+  400: #77975e,
+  500: #567644,
+  600: #496b3b,
+  700: #386030,
+  800: #2e5129,
+  900: #1c3d1b,
+  contrast: (
+    50: #233721,
+    100: #233721,
+    200: #233721,
+    300: #233721,
+    400: #fff,
+    500: #fff,
+    600: #fff,
+    700: #fff,
+    800: #fff,
+    900: #fff,
+  ),
+);
+$theme: mat.define-light-theme(
+  (
+    color: (
+      primary: mat.define-palette($green, 700),
+      accent: mat.define-palette(mat.$amber-palette, 700),
+      warn: mat.define-palette(mat.$red-palette, 700),
+    ),
+    typography: mat.define-typography-config(
+        $font-family:
+          'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+      ),
+    density: -2,
+  )
+);
+@include mat.all-component-themes($theme);
+:root {
+  --bg: #f6f8f2;
+  --border: #e6ebe0;
+  --text: #34462f;
+  --primary: #386030;
+  --muted: #87957b;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--text);
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  font-family: inherit;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #698c51;
+  outline-offset: 3px;
+}
+a {
+  color: inherit;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 650;
+  text-decoration: none;
+  letter-spacing: 1px;
+  color: #344f2d;
+}
+.brand-mark {
+  width: 37px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: #47673a;
+  border-radius: 10px;
+  color: #fff;
+  transform: rotate(-4deg);
+}
+.brand-mark app-icon {
+  width: 23px;
+  height: 23px;
+  transform: rotate(4deg);
+}
+.brand-en {
+  display: block;
+  font-size: 7px;
+  font-weight: 500;
+  letter-spacing: 1.55px;
+  margin-top: 7px;
+  color: #849473;
+}
+.mat-mdc-form-field {
+  font-size: 13px;
+}
+.mat-mdc-form-field .mdc-text-field--outlined .mdc-notched-outline__leading,
+.mat-mdc-form-field .mdc-text-field--outlined .mdc-notched-outline__notch,
+.mat-mdc-form-field .mdc-text-field--outlined .mdc-notched-outline__trailing {
+  border-color: #dfe5d8;
+}
+.mat-mdc-form-field
+  .mdc-text-field--outlined:not(.mdc-text-field--disabled):hover
+  .mdc-notched-outline
+  > * {
+  border-color: #a6b496;
+}
+.mat-mdc-form-field
+  .mdc-text-field--outlined.mdc-text-field--focused
+  .mdc-notched-outline
+  > * {
+  border-color: #6f8d57;
+}
+.mat-mdc-input-element::placeholder {
+  color: #a5af9a !important;
+  font-size: 11px;
+}
+.mat-mdc-select-placeholder {
+  color: #a5af9a;
+}
+.mat-mdc-text-field-wrapper {
+  background: #fff;
+}
+.filter-bar .mat-mdc-form-field-infix {
+  min-height: 36px;
+  padding-top: 9px;
+  padding-bottom: 7px;
+}
+.filter-bar .mat-mdc-form-field-flex {
+  height: 36px;
+}
+.filter-bar .mat-mdc-select-value,
+.filter-bar .mat-mdc-select-arrow {
+  color: #849175;
+}
+.filter-bar .mat-mdc-select-value {
+  font-size: 11px;
+}
+.filter-bar .mat-mdc-icon-button {
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+}
+.filter-bar .mat-mdc-form-field-icon-prefix,
+.filter-bar .mat-mdc-form-field-icon-suffix {
+  padding: 0;
+}
+.mat-mdc-paginator-container {
+  min-height: 52px !important;
+}
+.mat-mdc-paginator-range-label {
+  margin: 0 15px !important;
+}
+.mat-mdc-paginator .mat-mdc-icon-button {
+  width: 30px;
+  height: 30px;
+  padding: 3px;
+}
+.mat-mdc-paginator .mat-mdc-paginator-page-size-select {
+  width: 62px !important;
+  margin-right: 12px;
+}
+.mat-mdc-paginator .mat-mdc-select-value {
+  font-size: 10px;
+  color: #7d8b6d;
+}
+.mat-mdc-paginator .mat-mdc-form-field-flex {
+  height: 29px;
+}
+.mat-mdc-paginator .mat-mdc-form-field-infix {
+  min-height: 29px;
+  padding: 5px 0 !important;
+}
+.mat-mdc-paginator .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+.mat-mdc-paginator .mat-mdc-text-field-wrapper {
+  padding: 0 10px;
+}
+.mat-mdc-checkbox .mdc-checkbox {
+  transform: scale(0.78);
+}
+.mat-mdc-checkbox .mdc-label {
+  font-size: 11px;
+  color: #78866c;
+}
+.mat-mdc-checkbox .mdc-checkbox__background {
+  border-color: #cbd4c1 !important;
+  border-width: 1px !important;
+  border-radius: 3px;
+}
+.mat-mdc-checkbox.mat-mdc-checkbox-checked .mdc-checkbox__background {
+  border-color: #567644 !important;
+}
+.mat-mdc-menu-item app-icon {
+  margin-right: 11px;
+  color: #839373;
+  width: 16px;
+  height: 16px;
+}
+.mat-mdc-menu-item {
+  font-size: 12px !important;
+  min-height: 39px !important;
+}
+.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  font-size: 12px !important;
+}
+.delete-menu,
+.delete-menu app-icon {
+  color: #b76d60 !important;
+}
+.mat-mdc-dialog-container .mdc-dialog__surface {
+  border-radius: 13px !important;
+}
+.mat-mdc-dialog-container .mdc-dialog__title {
+  font-size: 21px;
+  font-weight: 600;
+  color: #354a2d;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-content {
+  color: var(--text);
+}
+.mat-mdc-snack-bar-container {
+  --mdc-snackbar-container-color: #354b2b;
+  --mdc-snackbar-supporting-text-color: #fff;
+  --mat-mdc-snack-bar-button-color: #dae6cd;
+}
+.mat-mdc-snack-bar-container .mdc-snackbar__label {
+  font-size: 12px;
+}
+.mat-mdc-button,
+.mat-mdc-outlined-button,
+.mat-mdc-unelevated-button {
+  letter-spacing: 0 !important;
+}
+.form-error {
+  background: #fdf1ed;
+  color: #ac5d48;
+  border-radius: 6px;
+  padding: 11px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mat-mdc-form-field-error,
+.mat-mdc-form-field-hint {
+  font-size: 10px;
+}
+.mat-mdc-form-field-error {
+  line-height: 1.4;
+}
+.mat-mdc-form-field-subscript-wrapper {
+  min-height: 22px;
+}
+.mat-mdc-form-field-subscript-wrapper.mat-mdc-form-field-subscript-dynamic-size {
+  min-height: 0;
+}
+.mat-mdc-dialog-actions .mat-mdc-outlined-button {
+  border-color: #dfe6d8;
+}
+.mat-mdc-form-field.mat-form-field-disabled .mdc-text-field--disabled {
+  background: #f8faf6;
+}
+.mat-mdc-form-field.mat-form-field-disabled .mdc-text-field__input {
+  color: #697b59;
+}
+.login-main .mat-mdc-checkbox {
+  margin-left: -10px;
+}
+.login-main .mat-mdc-text-field-wrapper {
+  border-radius: 6px;
+}
+.login-main .mdc-text-field--outlined .mat-mdc-form-field-infix {
+  min-height: 48px;
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+.login-main .mat-mdc-form-field-subscript-wrapper {
+  min-height: 25px;
+}
+.mat-mdc-button-touch-target {
+  max-height: 100%;
+}
+@media (max-width: 600px) {
+  .mat-mdc-paginator-page-size-label {
+    font-size: 9px;
+  }
+  .mat-mdc-paginator-range-label {
+    margin: 0 7px !important;
+    font-size: 9px;
+  }
+  .mat-mdc-paginator .mat-mdc-paginator-page-size-select {
+    margin-right: 2px;
+    width: 48px !important;
+  }
+  .mat-mdc-paginator-container {
+    padding: 0 6px !important;
+  }
+  .mat-mdc-paginator-page-size {
+    margin-right: 0 !important;
+  }
+  .mat-mdc-paginator .mat-mdc-icon-button {
+    width: 26px;
+    height: 28px;
+    padding: 2px;
+  }
+  .mat-mdc-paginator-range-actions {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .mat-mdc-paginator .mat-mdc-select-arrow-wrapper {
+    transform: scale(0.8);
+  }
+}
+/* Keep secondary copy legible on pale surfaces. */
+.mat-mdc-input-element::placeholder {
+  color: #77856b !important;
+}

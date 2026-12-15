@@ -1,0 +1,376 @@
+:host {
+  display: block;
+}
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 48% 52%;
+  background: #fff;
+}
+.brand-story {
+  padding: 44px 12%;
+  background: #eef1e9;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  color: #214d3c;
+  text-decoration: none;
+}
+.story-copy {
+  margin-top: 76px;
+  z-index: 1;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 1.7px;
+  color: #5b7564;
+}
+.eyebrow span {
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: #6b8c56;
+}
+.story-copy h1 {
+  font-size: 52px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: 1px;
+  color: #254e3d;
+  margin: 22px 0 18px;
+}
+.story-copy p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #748175;
+}
+.ticket-art {
+  height: 300px;
+  position: relative;
+  margin-top: 28px;
+  max-width: 420px;
+}
+.art-ticket {
+  position: absolute;
+  top: 45px;
+  left: 20px;
+  right: 5px;
+  transform: rotate(-8deg);
+  background: #fafbf5;
+  box-shadow: 0 20px 35px #36553d16;
+  border: 1px solid #dce3d3;
+  border-radius: 12px;
+  color: #325840;
+  padding: 24px 28px;
+}
+.ticket-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.art-value {
+  font-size: 78px;
+  font-weight: 650;
+  letter-spacing: -4px;
+  margin: 10px 0 12px;
+}
+.art-value > span {
+  font-size: 30px;
+  font-weight: 450;
+  margin-right: 8px;
+}
+.art-value small {
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 450;
+  margin-left: 24px;
+  color: #7c8c79;
+}
+.ticket-dash {
+  border-top: 1px dashed #c7d1bc;
+  position: relative;
+  margin: 0 -28px;
+}
+.ticket-dash:before,
+.ticket-dash:after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eef1e9;
+  top: -11px;
+  left: -11px;
+}
+.ticket-dash:after {
+  left: auto;
+  right: -11px;
+}
+.ticket-bottom {
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.barcode {
+  letter-spacing: 2px;
+  font-size: 19px;
+  color: #75806c;
+}
+.art-circle {
+  position: absolute;
+  border: 1px solid #d5decd;
+  border-radius: 50%;
+  width: 330px;
+  height: 330px;
+  left: 12px;
+  top: -16px;
+}
+.circle-two {
+  width: 380px;
+  height: 380px;
+  left: -15px;
+  top: -40px;
+}
+.floating-note {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: -20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: #4d6654;
+  transform: rotate(4deg);
+  box-shadow: 0 8px 25px #39513d0b;
+}
+.floating-note app-icon {
+  background: #e2ecd4;
+  border-radius: 50%;
+  padding: 3px;
+}
+.art-spark {
+  position: absolute;
+  left: -8px;
+  bottom: 33px;
+  font-size: 58px;
+  color: #96a86b;
+}
+.art-caption {
+  position: absolute;
+  bottom: 0;
+  right: 12px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #8a9883;
+}
+.story-footer {
+  margin-top: auto;
+  padding-top: 44px;
+  font-size: 11px;
+  color: #82907c;
+}
+.login-main {
+  padding: 40px 56px 25px;
+  display: flex;
+  flex-direction: column;
+}
+.login-top-note {
+  text-align: right;
+  font-size: 12px;
+  color: #85908a;
+}
+.login-form-wrap {
+  width: 100%;
+  max-width: 390px;
+  margin: auto;
+  padding: 65px 0;
+}
+.welcome-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  color: #7c9181;
+}
+.login-form-wrap h2 {
+  font-size: 32px;
+  letter-spacing: 1px;
+  margin: 14px 0 10px;
+  font-weight: 650;
+}
+.wave {
+  color: #9cad74;
+  font-size: 35px;
+  margin-left: 12px;
+}
+.login-description {
+  font-size: 13px;
+  color: #7e8781;
+  margin-bottom: 34px;
+}
+form > label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+mat-form-field {
+  width: 100%;
+}
+mat-form-field app-icon[matPrefix] {
+  margin: 0 12px 0 16px;
+  color: #8b978e;
+}
+.remember-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  margin-top: -2px;
+  margin-bottom: 25px;
+  color: #8b958e;
+}
+.login-button {
+  width: 100%;
+  height: 48px !important;
+  display: flex;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.login-button app-icon {
+  margin-left: 15px;
+  width: 17px;
+}
+.demo-account {
+  background: #f6f8f4;
+  border: 1px solid #edf0e8;
+  border-radius: 9px;
+  padding: 17px;
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+}
+.demo-icon {
+  color: #6a8156;
+}
+.demo-account strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.demo-account p {
+  margin: 7px 0 0;
+  font-size: 11px;
+  color: #84907f;
+}
+.demo-account code {
+  color: #4c6148;
+}
+.demo-account p > span {
+  margin: 0 10px;
+  color: #ccd3c6;
+}
+.privacy-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #959d96;
+  font-size: 10px;
+  margin-top: 25px;
+}
+.privacy-note app-icon {
+  width: 12px;
+  height: 12px;
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #a1a7a2;
+  gap: 12px;
+}
+@media (min-width: 1600px) {
+  .brand-story {
+    padding-left: 17%;
+    padding-right: 17%;
+  }
+  .story-copy {
+    margin-top: 105px;
+  }
+  .ticket-art {
+    margin-top: 55px;
+  }
+}
+@media (max-width: 1050px) {
+  .brand-story {
+    padding: 35px 9%;
+  }
+  .story-copy h1 {
+    font-size: 42px;
+  }
+  .art-value small {
+    display: block;
+    margin-left: 4px;
+  }
+  .login-main {
+    padding: 35px;
+  }
+  .floating-note {
+    right: -8px;
+  }
+  .art-ticket {
+    padding: 22px;
+    left: 0;
+  }
+  .ticket-dash {
+    margin: 0 -22px;
+  }
+  footer span {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .login-page {
+    display: block;
+  }
+  .brand-story {
+    padding: 24px 28px;
+  }
+  .story-copy,
+  .ticket-art,
+  .story-footer {
+    display: none;
+  }
+  .brand-en {
+    font-size: 8px;
+  }
+  .login-main {
+    padding: 0 25px 25px;
+    min-height: calc(100vh - 92px);
+  }
+  .login-top-note {
+    display: none;
+  }
+  .login-form-wrap {
+    padding: 46px 0;
+  }
+  .login-form-wrap h2 {
+    font-size: 30px;
+  }
+  footer {
+    justify-content: center;
+  }
+}

@@ -1,0 +1,117 @@
+<div class="login-page">
+  <section class="brand-story" aria-label="券刻品牌介绍">
+    <a class="brand" routerLink="/login"
+      ><span class="brand-mark"><app-icon name="ticket"></app-icon></span
+      ><span>券刻<span class="brand-en">COUPON STUDIO</span></span></a
+    >
+    <div class="story-copy">
+      <span class="eyebrow"><span></span> SMALL OFFERS. BIG CONNECTIONS.</span>
+      <h1>一份优惠，<br />下一次心动。</h1>
+      <p>
+        把每一次相遇，变成长久的喜欢。<br />让优惠管理简单一点，让生意更近一步。
+      </p>
+    </div>
+    <div class="ticket-art" aria-hidden="true">
+      <span class="art-circle circle-one"></span
+      ><span class="art-circle circle-two"></span>
+      <div class="floating-note">
+        <app-icon name="check"></app-icon> 每一份心意，都有回响
+      </div>
+      <div class="art-ticket">
+        <div class="ticket-top">
+          <span>券刻 · 给生活一点小惊喜</span><app-icon name="spark"></app-icon>
+        </div>
+        <div class="art-value">
+          <span>¥</span>50<small>满 299 元可用</small>
+        </div>
+        <div class="ticket-dash"></div>
+        <div class="ticket-bottom">
+          <span>让美好，即刻发生</span
+          ><span class="barcode">|||| ||||| || ||||| |||</span>
+        </div>
+      </div>
+      <span class="art-spark">✳</span>
+      <div class="art-caption">GOOD THINGS ARE COMING.</div>
+    </div>
+    <p class="story-footer">更轻松的管理，更有温度的连接。</p>
+  </section>
+  <main class="login-main">
+    <span class="login-top-note">优惠券管理工作台</span>
+    <div class="login-form-wrap">
+      <span class="welcome-label">WELCOME BACK</span>
+      <h2>欢迎回来 <span class="wave">✳</span></h2>
+      <p class="login-description">登录券刻，开启今天的美好生意。</p>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label for="username">管理员账号</label
+        ><mat-form-field appearance="outline"
+          ><app-icon matPrefix name="user"></app-icon
+          ><input
+            matInput
+            id="username"
+            formControlName="username"
+            autocomplete="username"
+            placeholder="请输入账号"
+          /><mat-error>请输入管理员账号</mat-error></mat-form-field
+        >
+        <label for="password">登录密码</label
+        ><mat-form-field appearance="outline"
+          ><app-icon matPrefix name="lock"></app-icon
+          ><input
+            matInput
+            id="password"
+            formControlName="password"
+            [type]="hidePassword ? 'password' : 'text'"
+            autocomplete="current-password"
+            placeholder="请输入密码"
+          /><button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="hidePassword = !hidePassword"
+            [attr.aria-label]="hidePassword ? '显示密码' : '隐藏密码'"
+          >
+            <app-icon
+              [name]="hidePassword ? 'eye' : 'eyeOff'"
+            ></app-icon></button
+          ><mat-error>请输入登录密码</mat-error></mat-form-field
+        >
+        <div class="remember-row">
+          <mat-checkbox formControlName="remember" color="primary"
+            >7 天内记住我</mat-checkbox
+          ><span>欢迎体验券刻</span>
+        </div>
+        <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+        <button
+          mat-flat-button
+          color="primary"
+          class="login-button"
+          type="submit"
+          [disabled]="loading"
+        >
+          {{ loading ? "正在登录…" : "登录工作台"
+          }}<app-icon name="arrow"></app-icon>
+        </button>
+        <mat-progress-bar
+          *ngIf="loading"
+          mode="indeterminate"
+          aria-label="正在登录"
+        ></mat-progress-bar>
+      </form>
+      <div class="demo-account">
+        <span class="demo-icon"><app-icon name="spark"></app-icon></span>
+        <div>
+          <strong>体验账号已为你准备好</strong>
+          <p>
+            账号 <code>admin</code><span> / </span>密码 <code>admin123</code>
+          </p>
+        </div>
+      </div>
+      <p class="privacy-note">
+        <app-icon name="lock"></app-icon> 纯前端演示 · 数据仅保存在当前浏览器
+      </p>
+    </div>
+    <footer>
+      © {{ 2026 }} 券刻 Coupon Studio<span>每一份优惠，都值得认真对待。</span>
+    </footer>
+  </main>
+</div>

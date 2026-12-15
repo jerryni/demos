@@ -1,0 +1,180 @@
+<div class="editor-header">
+  <div>
+    <span class="eyebrow">MAKE SOMETHING GOOD</span>
+    <h2 mat-dialog-title>
+      {{
+        data.readonly
+          ? "优惠券详情"
+          : data.coupon
+            ? "编辑优惠券"
+            : "创建一份新优惠"
+      }}
+    </h2>
+    <p>
+      {{
+        data.readonly
+          ? "查看优惠信息与使用规则。"
+          : "设置一份恰到好处的心意，让顾客再次心动。"
+      }}
+    </p>
+  </div>
+  <button
+    mat-icon-button
+    [mat-dialog-close]="false"
+    [disabled]="saving"
+    aria-label="关闭弹窗"
+  >
+    <app-icon name="close"></app-icon>
+  </button>
+</div>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="two-cols">
+      <mat-form-field appearance="outline"
+        ><mat-label>优惠券名称</mat-label
+        ><input
+          matInput
+          formControlName="name"
+          placeholder="例如：新朋友见面礼"
+          maxlength="30"
+        /><mat-error>请填写名称（最多 30 字）</mat-error></mat-form-field
+      ><mat-form-field appearance="outline"
+        ><mat-label>优惠码</mat-label
+        ><input
+          matInput
+          formControlName="code"
+          placeholder="例如：WELCOME20"
+          maxlength="24"
+          class="code-input"
+        /><mat-error
+          >3–24 位字母、数字、下划线或短横线</mat-error
+        ></mat-form-field
+      >
+    </div>
+    <div class="two-cols">
+      <mat-form-field appearance="outline"
+        ><mat-label>优惠券类型</mat-label
+        ><mat-select formControlName="type" (selectionChange)="typeChanged()"
+          ><mat-option value="cash">满减券</mat-option
+          ><mat-option value="discount">折扣券</mat-option
+          ><mat-option value="shipping">包邮券</mat-option></mat-select
+        ></mat-form-field
+      ><mat-form-field
+        appearance="outline"
+        *ngIf="form.controls.type.value !== 'shipping'"
+        ><mat-label>{{
+          form.controls.type.value === "discount"
+            ? "折扣（折）"
+            : "优惠金额（元）"
+        }}</mat-label
+        ><input
+          matInput
+          type="number"
+          formControlName="value"
+          step="0.1"
+        /><mat-error>{{
+          form.controls.type.value === "discount"
+            ? "请输入 0.1–9.9 折"
+            : "请输入大于 0 的金额"
+        }}</mat-error></mat-form-field
+      >
+      <div
+        class="shipping-info"
+        *ngIf="form.controls.type.value === 'shipping'"
+      >
+        <app-icon name="truck"></app-icon> 为顾客免除订单运费
+      </div>
+    </div>
+    <div class="two-cols">
+      <mat-form-field appearance="outline"
+        ><mat-label>使用门槛（元）</mat-label
+        ><input
+          matInput
+          type="number"
+          formControlName="minimum"
+          min="0"
+        /><mat-hint>填写 0 表示无门槛</mat-hint
+        ><mat-error>请输入 0–999999 的金额</mat-error></mat-form-field
+      ><mat-form-field appearance="outline"
+        ><mat-label>发行总量（张）</mat-label
+        ><input
+          matInput
+          type="number"
+          formControlName="total"
+          min="1"
+          step="1"
+        /><mat-hint *ngIf="data.coupon"
+          >已领取 {{ data.coupon.claimed }} 张</mat-hint
+        ><mat-error
+          >请输入不小于已领取量的正整数（最多一千万）</mat-error
+        ></mat-form-field
+      >
+    </div>
+    <div class="two-cols date-fields">
+      <mat-form-field appearance="outline"
+        ><mat-label>开始日期</mat-label
+        ><input matInput type="date" formControlName="startDate" /><mat-error
+          >请选择开始日期</mat-error
+        ></mat-form-field
+      ><mat-form-field appearance="outline"
+        ><mat-label>结束日期</mat-label
+        ><input
+          matInput
+          type="date"
+          formControlName="endDate"
+          [min]="form.controls.startDate.value"
+        /><mat-error>请选择结束日期</mat-error></mat-form-field
+      >
+    </div>
+    <p class="form-error" *ngIf="form.hasError('dateOrder')">
+      结束日期不能早于开始日期。
+    </p>
+    <p class="form-error" *ngIf="form.hasError('threshold')">
+      满减门槛不能小于优惠金额，无门槛可填写 0。
+    </p>
+    <mat-form-field appearance="outline" class="full-width"
+      ><mat-label>使用说明</mat-label
+      ><textarea
+        matInput
+        formControlName="description"
+        rows="3"
+        maxlength="200"
+        placeholder="告诉顾客这张优惠券可以如何使用…"
+      ></textarea
+      ><mat-hint align="end"
+        >{{ form.controls.description.value.length }}/200</mat-hint
+      ></mat-form-field
+    >
+    <div class="enable-row">
+      <div>
+        <strong>启用优惠券</strong>
+        <p>开启后，根据有效期自动展示对应状态</p>
+      </div>
+      <mat-slide-toggle
+        formControlName="enabled"
+        color="primary"
+        aria-label="启用优惠券"
+      ></mat-slide-toggle>
+    </div>
+    <p *ngIf="error" class="form-error" role="alert">
+      {{ error }}
+    </p> </mat-dialog-content
+  ><mat-dialog-actions align="end"
+    ><button
+      mat-stroked-button
+      type="button"
+      mat-dialog-close
+      [disabled]="saving"
+    >
+      {{ data.readonly ? "关闭" : "取消" }}</button
+    ><button
+      *ngIf="!data.readonly"
+      mat-flat-button
+      color="primary"
+      type="submit"
+      [disabled]="saving"
+    >
+      {{ saving ? "正在保存…" : data.coupon ? "保存修改" : "创建优惠券" }}
+    </button></mat-dialog-actions
+  >
+</form>

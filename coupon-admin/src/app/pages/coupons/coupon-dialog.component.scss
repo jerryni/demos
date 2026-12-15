@@ -1,0 +1,107 @@
+:host {
+  display: block;
+}
+.editor-header {
+  padding: 26px 28px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid #edf0ec;
+}
+.eyebrow {
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 1.6px;
+  color: #819273;
+}
+h2[mat-dialog-title] {
+  padding: 0;
+  margin: 6px 0;
+  font-size: 23px;
+  font-weight: 650;
+}
+h2[mat-dialog-title]:before {
+  display: none;
+}
+.editor-header p {
+  margin: 0;
+  color: #859083;
+  font-size: 12px;
+}
+.editor-header > button {
+  margin: -9px -12px 0 0;
+  color: #859083;
+}
+mat-dialog-content {
+  padding: 26px 28px 10px !important;
+  max-height: 64vh;
+}
+.two-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+mat-form-field {
+  width: 100%;
+  min-width: 0;
+}
+.date-fields {
+  margin-top: 10px;
+}
+.code-input {
+  text-transform: uppercase;
+}
+.shipping-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #839077;
+  font-size: 12px;
+  padding-bottom: 20px;
+}
+.enable-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0 8px;
+  padding: 16px;
+  background: #f6f8f4;
+  border-radius: 8px;
+}
+.enable-row strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.enable-row p {
+  font-size: 11px;
+  color: #87917f;
+  margin: 5px 0 0;
+}
+mat-dialog-actions {
+  padding: 18px 28px !important;
+  border-top: 1px solid #edf0ec;
+  gap: 8px;
+}
+mat-dialog-actions button {
+  min-width: 88px;
+}
+@media (max-width: 520px) {
+  .two-cols {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .editor-header {
+    padding: 22px 20px 16px;
+  }
+  mat-dialog-content {
+    padding: 20px !important;
+  }
+  .enable-row p {
+    max-width: 180px;
+    line-height: 1.6;
+  }
+  .editor-header p {
+    max-width: 235px;
+    line-height: 1.6;
+  }
+}
