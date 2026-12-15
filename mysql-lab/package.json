@@ -1,0 +1,24 @@
+{
+  "name": "mysql-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "sh start.sh",
+    "stop": "docker compose stop",
+    "build": "esbuild web/main.js --bundle --minify --outdir=dist",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "^1.2.5",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.92.0",
+    "mysql2": "^3.26.7"
+  }
+}

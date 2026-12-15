@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SQL 练习室 · MySQL</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/main.css">
+  <script defer src="/main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/logo.svg" alt="" width="34" height="34">SQL 练习室</div>
+    <nav aria-label="练习方式">
+      <button id="course"><i data-icon="BookOpen"></i>课程练习</button>
+      <button id="free"><i data-icon="SquareTerminal"></i>自由练习</button>
+    </nav>
+    <div class="spacer"></div>
+    <span id="version"><span></span>连接中</span>
+    <button id="guide" class="quiet" aria-label="使用指南"><i data-icon="CircleHelp"></i><span>使用指南</span></button>
+  </header>
+  <div class="layout">
+    <aside id="catalog" aria-label="课程目录">
+      <div id="progress"></div>
+      <div id="chapters"></div>
+    </aside>
+    <main>
+      <div class="narrow">
+        <button class="quiet" id="show-catalog"><i data-icon="List"></i>课程目录</button>
+        <button class="quiet" id="show-schema"><i data-icon="Database"></i>表结构</button>
+      </div>
+      <section id="question" aria-label="练习内容" aria-live="polite"></section>
+      <section class="panel editor">
+        <div class="toolbar">
+          <h2><i data-icon="SquareTerminal"></i>SQL 编辑器</h2>
+          <span class="spacer"></span>
+          <button id="restore" class="quiet" title="还原本题的起始 SQL" aria-label="重置代码"><i data-icon="RotateCcw"></i><span>重置代码</span></button>
+          <button id="run" class="primary"><i data-icon="Play"></i><span id="run-label">运行 SQL</span><kbd>⌘ ↵</kbd></button>
+        </div>
+        <div id="editor"></div>
+      </section>
+      <section class="panel output" aria-label="结果">
+        <div class="tabs">
+          <button id="actual">运行结果</button>
+          <button id="expected">目标结果</button>
+          <span class="spacer"></span>
+          <span id="stats"></span>
+        </div>
+        <div id="feedback" role="status"></div>
+        <div id="result"></div>
+      </section>
+    </main>
+    <aside id="structure" aria-label="数据库表结构">
+      <div class="aside-title"><h2><i data-icon="Database"></i>表结构</h2><code id="db-name"></code></div>
+      <div id="tables"></div>
+      <p class="aside-tip"><i data-icon="MousePointer2"></i>点击字段名插入，点眼睛查看表数据</p>
+    </aside>
+  </div>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-head"><h2 id="modal-title"></h2><button class="quiet" id="close" aria-label="关闭"><i data-icon="X"></i></button></div>
+    <div id="modal-content"></div>
+  </dialog>
+  <dialog id="drawer" aria-label="侧栏"><button id="close-drawer" class="quiet" aria-label="关闭侧栏"><i data-icon="X"></i></button></dialog>
+</body>
+</html>
