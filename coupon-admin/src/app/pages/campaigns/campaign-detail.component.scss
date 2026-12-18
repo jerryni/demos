@@ -1,0 +1,52 @@
+.back {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-size: 12px;
+}
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  column-gap: 18px;
+}
+.desc {
+  white-space: pre-line;
+}
+.budget strong {
+  display: block;
+  font-size: 28px;
+  color: var(--ink);
+  margin: 4px 0 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.usage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  margin: 12px 0 20px;
+}
+.adjust {
+  margin-left: auto;
+}
+.pad p {
+  margin-top: 8px;
+}
+.budget mat-progress-bar {
+  height: 6px;
+  border-radius: 4px;
+}
+@media (max-width: 1010px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 500px) {
+  .heading > div {
+    min-width: 0;
+  }
+  .heading h1 {
+    max-width: 100%;
+  }
+}

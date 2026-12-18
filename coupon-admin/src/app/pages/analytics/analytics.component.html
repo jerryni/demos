@@ -1,0 +1,192 @@
+<div class="ops">
+  <header class="heading">
+    <div>
+      <h1>キャンペーン分析</h1>
+      <p>取得日ごとに、現在までのクーポン利用状況と売上を集計します。</p>
+    </div>
+    <button
+      mat-stroked-button
+      (click)="export()"
+      [disabled]="loading || !!error || !data"
+    >
+      <app-icon name="download"></app-icon>CSV出力
+    </button>
+  </header>
+  <form (ngSubmit)="load()" class="panel filter">
+    <select
+      name="campaign"
+      aria-label="キャンペーンを選択"
+      [(ngModel)]="form.campaignId"
+      (change)="load()"
+    >
+      <option value="">すべてのキャンペーン</option>
+      <option *ngFor="let campaign of campaigns$ | async" [value]="campaign.id">
+        {{ campaign.name }}
+      </option>
+    </select>
+    <div class="seg">
+      <button
+        type="button"
+        *ngFor="let n of [7, 30, 90]"
+        [attr.aria-pressed]="range === n"
+        (click)="preset(n)"
+      >
+        過去 {{ n }} 日間
+      </button>
+    </div>
+    <div class="dates">
+      <input
+        name="start"
+        type="date"
+        required
+        [max]="today"
+        aria-label="取得日（開始）"
+        [(ngModel)]="form.start"
+        (change)="range = 0"
+      />
+      〜
+      <input
+        name="end"
+        type="date"
+        required
+        [max]="today"
+        aria-label="取得日（終了）"
+        [(ngModel)]="form.end"
+        (change)="range = 0"
+      />
+    </div>
+    <button mat-flat-button color="primary" type="submit">検索</button>
+  </form>
+  <div *ngIf="loading" class="loading">
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  </div>
+  <div *ngIf="error" class="panel empty" role="alert">
+    {{ error }} <button mat-button (click)="load()">再試行</button>
+  </div>
+  <ng-container *ngIf="!loading && !error && data as d">
+    <section class="metrics" *ngIf="d.summary as s">
+      <div class="metric">
+        <span><app-icon name="user"></app-icon>取得者数</span
+        ><b>{{ s.people | number }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="ticket"></app-icon>取得枚数</span
+        ><b>{{ s.claimed | number }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="check"></app-icon>利用枚数</span
+        ><b>{{ s.used | number }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="percent"></app-icon>利用率</span
+        ><b>{{ s.rate }}%</b>
+      </div>
+      <div class="metric">
+        <span>割引額（円）</span><b>{{ s.saving | number: "1.0-0" }}</b>
+      </div>
+      <div class="metric">
+        <span>利用時の売上（円）</span><b>{{ s.gmv | number: "1.0-0" }}</b>
+      </div>
+      <div class="metric">
+        <span>利用注文数</span><b>{{ s.used | number }}</b>
+      </div>
+      <div class="metric">
+        <span>平均注文額（円）</span
+        ><b>{{ (s.used ? s.gmv / s.used : 0) | number: "1.0-0" }}</b>
+      </div>
+    </section>
+    <div class="panels" *ngIf="d.summary.claimed; else empty">
+      <article class="panel">
+        <h2>取得・利用の推移</h2>
+        <app-chart
+          [options]="line"
+          label="取得日ごとの取得枚数と利用枚数"
+        ></app-chart>
+      </article>
+      <article class="panel">
+        <h2>取得経路の内訳</h2>
+        <app-chart [options]="pie" label="取得経路の割合"></app-chart>
+      </article>
+      <article class="panel">
+        <div class="bar">
+          <h2>クーポンランキング</h2>
+          <select
+            aria-label="並び順"
+            [(ngModel)]="rank"
+            (ngModelChange)="drawBars()"
+          >
+            <option *ngFor="let item of ranks | keyvalue" [value]="item.key">
+              {{ item.value }}
+            </option>
+          </select>
+        </div>
+        <app-chart
+          [options]="bars"
+          [label]="ranks[rank] + '上位10件'"
+        ></app-chart>
+      </article>
+      <article class="panel">
+        <h2>購入までのステップ</h2>
+        <app-chart
+          [options]="funnel"
+          label="表示から決済までのユーザー数"
+        ></app-chart>
+        <p>表示数と訪問数は推計値です。以降はユーザーごとに集計しています。</p>
+      </article>
+    </div>
+    <ng-template #empty
+      ><div class="panel empty">
+        対象期間の取得履歴がありません。キャンペーンまたは期間を変更してください。
+      </div></ng-template
+    >
+    <section class="panel flush">
+      <div class="pad">
+        <div class="line">
+          <h2>クーポン別の実績</h2>
+          <span class="pill green" *ngIf="d.summary.saving"
+            >割引1円あたりの売上
+            {{ d.summary.gmv / d.summary.saving | number: "1.2-2" }}
+            円</span
+          >
+        </div>
+        <p>
+          {{ applied.start | date: "yyyy/MM/dd" }} 〜
+          {{ applied.end | date: "yyyy/MM/dd" }} ·
+          決済済みの注文を集計しています。1注文につきクーポンは1枚です。
+        </p>
+      </div>
+      <div class="scroll">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>クーポン名</th>
+              <th class="num">取得枚数</th>
+              <th class="num">利用枚数</th>
+              <th class="num">利用率</th>
+              <th class="num">割引額</th>
+              <th class="num">利用時の売上</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of d.items">
+              <td>
+                <span *ngIf="item.deleted">{{ item.name }}</span>
+                <a
+                  *ngIf="!item.deleted"
+                  class="link"
+                  [routerLink]="['/coupons', item.id]"
+                  >{{ item.name }}</a
+                >
+              </td>
+              <td class="num">{{ item.claimed | number }}</td>
+              <td class="num">{{ item.used | number }}</td>
+              <td class="num">{{ item.rate }}%</td>
+              <td class="num">¥{{ item.saving | number: "1.0-0" }}</td>
+              <td class="num">¥{{ item.gmv | number: "1.0-0" }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section></ng-container
+  >
+</div>

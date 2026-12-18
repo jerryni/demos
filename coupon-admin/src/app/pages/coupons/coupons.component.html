@@ -1,534 +1,429 @@
-<div class="workspace">
+<section class="page-heading">
+  <div>
+    <div class="section-eyebrow">
+      <span></span>
+      {{ overview ? "ダッシュボード" : "コアラアプリ" }}
+    </div>
+    <h1>
+      {{ overview ? "クーポンの利用状況" : "クーポン管理"
+      }}<span class="heading-tag">販促</span>
+    </h1>
+    <p>
+      {{
+        overview
+          ? "クーポンの発行状況と利用実績を確認できます。"
+          : "クーポンの作成や編集、配布状況の確認ができます。"
+      }}
+    </p>
+  </div>
   <button
-    class="sidebar-backdrop"
-    *ngIf="mobileMenu"
-    (click)="mobileMenu = false"
-    aria-label="关闭导航"
-  ></button>
-  <aside class="sidebar" [class.open]="mobileMenu">
-    <a class="brand" routerLink="/coupons"
-      ><span class="brand-mark"><app-icon name="ticket"></app-icon></span
-      ><span>券刻<span class="brand-en">COUPON STUDIO</span></span></a
-    >
-    <div class="workspace-switch">
-      <span class="workspace-avatar">券</span>
-      <div><strong>我的品牌空间</strong><span>品牌运营工作台</span></div>
-      <span class="workspace-tag">PRO</span>
+    mat-flat-button
+    color="primary"
+    class="new-coupon"
+    (click)="edit()"
+    [disabled]="loading || busy || !!error"
+  >
+    <app-icon name="plus"></app-icon>クーポン作成
+  </button>
+</section>
+<section class="stats-grid" aria-label="クーポン集計">
+  <article class="stat-card">
+    <div class="stat-label">
+      <span>クーポン数</span
+      ><span class="stat-icon sage"><app-icon name="ticket"></app-icon></span>
     </div>
-    <p class="nav-label">工作空间</p>
-    <nav aria-label="主导航">
-      <a
-        routerLink="/overview"
-        routerLinkActive="active"
-        (click)="mobileMenu = false"
-        ><app-icon name="grid"></app-icon><span>数据概览</span></a
-      ><a
-        routerLink="/coupons"
-        routerLinkActive="active"
-        (click)="mobileMenu = false"
-        ><app-icon name="ticket"></app-icon><span>优惠券管理</span
-        ><span class="nav-count">{{ coupons.length }}</span></a
+    <div class="stat-number">
+      {{ loading || error ? "—" : count("all") }}<span>件</span
+      ><span class="mini-chart"
+        ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+      ></span>
+    </div>
+    <div class="stat-foot">
+      <span class="stat-dot"></span>{{ count("active") }} 件が実施中<span
+        class="stat-foot-right"
+        >全種類</span
       >
-    </nav>
-    <div class="sidebar-note">
-      <div class="note-icon">
-        <app-icon name="leaf"></app-icon><span class="note-spark">✧</span>
-      </div>
-      <strong>小小优惠，大大心意</strong>
-      <p>让每一份恰好的优惠，<br />成为顾客再来的理由。</p>
-      <button (click)="edit()" [disabled]="loading || busy || !!error">
-        创建你的下一份心意 <app-icon name="arrow"></app-icon>
-      </button>
     </div>
-    <div class="sidebar-bottom">
-      <button class="help-link" (click)="help()">
-        <app-icon name="help"></app-icon>使用指南<app-icon
-          name="right"
-        ></app-icon>
-      </button>
-      <div class="local-status">
-        <span></span> 本地演示空间 <span class="version">v1.0</span>
-      </div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">
+      <span>累計取得枚数</span
+      ><span class="stat-icon sand"><app-icon name="gift"></app-icon></span>
     </div>
-  </aside>
-  <div class="workspace-main">
-    <header class="topbar">
-      <div class="breadcrumbs">
-        <button
-          mat-icon-button
-          class="mobile-toggle"
-          (click)="mobileMenu = !mobileMenu"
-          aria-label="打开导航"
-        >
-          <app-icon name="menu"></app-icon></button
-        ><span>工作空间</span><app-icon name="right"></app-icon
-        ><strong>{{ overview ? "数据概览" : "优惠券管理" }}</strong>
-      </div>
-      <div class="topbar-actions">
-        <span class="today">{{ today | date: "yyyy 年 MM 月 dd 日" }}</span
-        ><button
-          mat-icon-button
-          (click)="help()"
-          aria-label="打开使用指南"
-          matTooltip="使用指南"
-        >
-          <app-icon name="help"></app-icon></button
-        ><span class="header-divider"></span
-        ><button class="profile" [matMenuTriggerFor]="profileMenu">
-          <span class="avatar">A</span><span>管理员<small>品牌运营</small></span
-          ><app-icon name="down"></app-icon></button
-        ><mat-menu #profileMenu="matMenu"
-          ><button mat-menu-item (click)="auth.logout()">
-            <app-icon name="logout"></app-icon>退出登录
-          </button></mat-menu
-        >
-      </div>
-    </header>
-    <main class="content">
-      <section class="page-heading">
-        <div>
-          <div class="section-eyebrow">
-            <span></span>
-            {{
-              overview
-                ? "YOUR BUSINESS, AT A GLANCE"
-                : "A LITTLE OFFER, A LOT OF POSSIBILITY"
-            }}
-          </div>
-          <h1>
-            {{ overview ? "每一份心意，都有回响" : "优惠券管理"
-            }}<span class="heading-tag">营销中心</span>
-          </h1>
-          <p>
-            {{
-              overview
-                ? "在这里，看见优惠带来的每一点美好变化。"
-                : "管理每一份优惠，让顾客的下一次心动如期而至。"
-            }}
-          </p>
+    <div class="stat-number">
+      {{ loading || error ? "—" : (stats?.claimed | number) }}<span>枚</span>
+    </div>
+    <div class="stat-foot">
+      <app-icon name="ticket"></app-icon>取得済み<span class="stat-foot-right"
+        >累計</span
+      >
+    </div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">
+      <span>累計利用枚数</span
+      ><span class="stat-icon lavender"
+        ><app-icon name="wallet"></app-icon
+      ></span>
+    </div>
+    <div class="stat-number">
+      {{ loading || error ? "—" : (stats?.used | number) }}<span>枚</span>
+    </div>
+    <div class="stat-foot">
+      <app-icon name="check"></app-icon>利用済み<span class="stat-foot-right"
+        >累計</span
+      >
+    </div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">
+      <span>クーポン利用率</span
+      ><span class="stat-icon blue"><app-icon name="chart"></app-icon></span>
+    </div>
+    <div class="stat-number">
+      {{ loading || error ? "—" : rate }}<span>%</span>
+    </div>
+    <div class="stat-foot">
+      <span class="rate-track"><span [style.width.%]="rate"></span></span
+      ><span>利用枚数 / 取得枚数</span>
+    </div>
+  </article>
+</section>
+<mat-progress-bar
+  *ngIf="overview && loading"
+  mode="indeterminate"
+  aria-label="ダッシュボードを読み込み中"
+></mat-progress-bar>
+<div class="error-state" *ngIf="overview && error && !loading" role="alert">
+  <h2>ダッシュボードを読み込めませんでした</h2>
+  <p>{{ error }}</p>
+  <button mat-stroked-button (click)="load()">再読み込み</button>
+</div>
+<section class="overview-panels" *ngIf="overview && !error && !loading">
+  <article class="overview-panel">
+    <h2>種類別の内訳 <span>クーポンの種類ごとの件数</span></h2>
+    <div class="type-breakdown" *ngFor="let type of typeList">
+      <span class="coupon-icon" [ngClass]="type"
+        ><app-icon
+          [name]="
+            type === 'cash'
+              ? 'ticket'
+              : type === 'discount'
+                ? 'percent'
+                : 'truck'
+          "
+        ></app-icon
+      ></span>
+      <div>
+        <div class="type-breakdown-label">
+          <strong>{{ types[type] }}</strong
+          ><span>{{ countType(type) }} 件</span>
         </div>
-        <button
-          mat-flat-button
-          color="primary"
-          class="new-coupon"
-          (click)="edit()"
-          [disabled]="loading || busy || !!error"
-        >
-          <app-icon name="plus"></app-icon>新建优惠券
-        </button>
-      </section>
-      <section class="stats-grid" aria-label="优惠券统计">
-        <article class="stat-card">
-          <div class="stat-label">
-            <span>优惠券总数</span
-            ><span class="stat-icon sage"
-              ><app-icon name="ticket"></app-icon
-            ></span>
-          </div>
-          <div class="stat-number">
-            {{ loading ? "—" : coupons.length }}<span>张</span
-            ><span class="mini-chart"
-              ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
-            ></span>
-          </div>
-          <div class="stat-foot">
-            <span class="stat-dot"></span
-            >{{ count("active") }} 张正在进行中<span class="stat-foot-right"
-              >全部优惠</span
-            >
-          </div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-label">
-            <span>累计领取</span
-            ><span class="stat-icon sand"
-              ><app-icon name="gift"></app-icon
-            ></span>
-          </div>
-          <div class="stat-number">
-            {{ loading ? "—" : (claimed | number) }}<span>张</span>
-          </div>
-          <div class="stat-foot">
-            <app-icon name="ticket"></app-icon>心意已被收下<span
-              class="stat-foot-right"
-              >累计数据</span
-            >
-          </div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-label">
-            <span>累计核销</span
-            ><span class="stat-icon lavender"
-              ><app-icon name="wallet"></app-icon
-            ></span>
-          </div>
-          <div class="stat-number">
-            {{ loading ? "—" : (used | number) }}<span>张</span>
-          </div>
-          <div class="stat-foot">
-            <app-icon name="check"></app-icon>优惠已成功使用<span
-              class="stat-foot-right"
-              >累计数据</span
-            >
-          </div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-label">
-            <span>优惠券核销率</span
-            ><span class="stat-icon blue"
-              ><app-icon name="chart"></app-icon
-            ></span>
-          </div>
-          <div class="stat-number">
-            {{ loading ? "—" : rate }}<span>%</span>
-          </div>
-          <div class="stat-foot">
-            <span class="rate-track"><span [style.width.%]="rate"></span></span
-            ><span>已核销 / 已领取</span>
-          </div>
-        </article>
-      </section>
-      <mat-progress-bar
-        *ngIf="overview && loading"
-        mode="indeterminate"
-        aria-label="正在加载数据概览"
-      ></mat-progress-bar>
-      <div
-        class="error-state"
-        *ngIf="overview && error && !loading"
-        role="alert"
-      >
-        <h2>暂时无法加载数据概览</h2>
-        <p>{{ error }}</p>
-        <button mat-stroked-button (click)="load()">重新加载</button>
+        <div class="breakdown-track">
+          <span
+            [style.width.%]="
+              count('all') ? (countType(type) / count('all')) * 100 : 0
+            "
+          ></span>
+        </div>
       </div>
-      <section class="overview-panels" *ngIf="overview && !error">
-        <article class="overview-panel">
-          <h2>优惠类型分布 <span>让每一种心意各得其所</span></h2>
-          <div class="type-breakdown" *ngFor="let type of typeList">
-            <span class="coupon-icon" [ngClass]="type"
+    </div>
+  </article>
+  <article class="overview-panel status-overview">
+    <h2>クーポンのステータス <span>有効期間と配布状況ごとの件数</span></h2>
+    <div class="status-overview-grid">
+      <div *ngFor="let tab of statusTabs.slice(1)">
+        <span class="status-badge" [ngClass]="tab.id"
+          ><i></i>{{ tab.label }}</span
+        ><strong>{{ count(tab.id) }}<small>件</small></strong>
+      </div>
+    </div>
+    <a mat-button color="primary" routerLink="/coupons"
+      >クーポン一覧へ<app-icon name="arrow"></app-icon
+    ></a>
+  </article>
+</section>
+<section class="coupon-panel" *ngIf="!overview" aria-label="クーポン一覧">
+  <div class="panel-heading">
+    <div>
+      <h2>クーポン一覧</h2>
+      <span>すべてのクーポンを管理</span>
+    </div>
+    <button
+      mat-stroked-button
+      (click)="exportCsv()"
+      [disabled]="loading || busy || !total || !!error"
+    >
+      <app-icon name="download"></app-icon>CSV出力
+    </button>
+  </div>
+  <div class="status-tabs" role="group" aria-label="ステータスで絞り込み">
+    <button
+      *ngFor="let tab of statusTabs"
+      [class.active]="applied.status === tab.id"
+      [attr.aria-pressed]="applied.status === tab.id"
+      (click)="selectStatus(tab.id)"
+    >
+      {{ tab.label }}<span>{{ count(tab.id) }}</span>
+    </button>
+  </div>
+  <form class="filter-bar" [formGroup]="filterForm" (ngSubmit)="search()">
+    <mat-form-field
+      appearance="outline"
+      class="search-field"
+      subscriptSizing="dynamic"
+      ><app-icon matPrefix name="search"></app-icon
+      ><input
+        matInput
+        formControlName="query"
+        placeholder="クーポン名またはコードで検索"
+        aria-label="クーポン名またはコードで検索" /><button
+        mat-icon-button
+        matSuffix
+        type="button"
+        *ngIf="filterForm.controls.query.value"
+        (click)="filterForm.controls.query.setValue(''); search()"
+        aria-label="検索をクリア"
+      >
+        <app-icon name="close"></app-icon></button></mat-form-field
+    ><mat-form-field
+      appearance="outline"
+      class="type-field"
+      subscriptSizing="dynamic"
+      ><mat-select formControlName="type" aria-label="クーポンの種類"
+        ><mat-option value="all">すべての種類</mat-option
+        ><mat-option value="cash">定額割引</mat-option
+        ><mat-option value="discount">定率割引</mat-option
+        ><mat-option value="shipping">送料無料</mat-option></mat-select
+      ></mat-form-field
+    ><button mat-flat-button color="primary" type="submit">検索</button
+    ><button
+      mat-button
+      type="button"
+      class="reset-button"
+      (click)="resetFilters()"
+    >
+      リセット</button
+    ><span class="filter-summary"
+      >全 <strong>{{ total }}</strong> 件</span
+    >
+  </form>
+  <div class="batch-bar" *ngIf="selected.size">
+    <span>選択中 {{ selected.size }} 件</span
+    ><button
+      mat-button
+      color="warn"
+      (click)="removeSelected()"
+      [disabled]="busy"
+    >
+      一括削除</button
+    ><button mat-button (click)="selected.clear()">選択解除</button>
+  </div>
+  <mat-progress-bar
+    mode="indeterminate"
+    *ngIf="busy"
+    aria-label="保存中"
+  ></mat-progress-bar>
+  <div
+    class="loading-state"
+    *ngIf="loading"
+    aria-label="クーポンを読み込み中"
+    aria-busy="true"
+  >
+    <div class="skeleton-row" *ngFor="let i of [1, 2, 3, 4, 5, 6]">
+      <span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+  <div class="error-state" *ngIf="error && !loading" role="alert">
+    <app-icon name="help"></app-icon>
+    <h3>クーポンを読み込めませんでした</h3>
+    <p>{{ error }}</p>
+    <button mat-stroked-button (click)="load()">再読み込み</button>
+  </div>
+  <div class="table-scroll" *ngIf="!loading && !error">
+    <!-- 服务器已经取好当前页，直接渲染，不能再对这一页做第二次 slice。 -->
+    <table mat-table [dataSource]="coupons" aria-label="クーポン管理一覧">
+      <ng-container matColumnDef="select"
+        ><th mat-header-cell *matHeaderCellDef>
+          <mat-checkbox
+            color="primary"
+            [checked]="allSelected"
+            [indeterminate]="selected.size > 0 && !allSelected"
+            (change)="toggleAll()"
+            aria-label="このページのクーポンをすべて選択"
+          ></mat-checkbox>
+        </th>
+        <td mat-cell *matCellDef="let coupon">
+          <mat-checkbox
+            color="primary"
+            [checked]="selected.has(coupon.id)"
+            (change)="toggle(coupon.id)"
+            [aria-label]="'選択' + coupon.name"
+          ></mat-checkbox></td
+      ></ng-container>
+      <ng-container matColumnDef="name"
+        ><th mat-header-cell *matHeaderCellDef>クーポン名 / コード</th>
+        <td mat-cell *matCellDef="let coupon">
+          <div class="coupon-name-cell">
+            <span class="coupon-icon" [ngClass]="coupon.type"
               ><app-icon
                 [name]="
-                  type === 'cash'
+                  coupon.type === 'cash'
                     ? 'ticket'
-                    : type === 'discount'
+                    : coupon.type === 'discount'
                       ? 'percent'
                       : 'truck'
                 "
               ></app-icon
             ></span>
             <div>
-              <div class="type-breakdown-label">
-                <strong>{{ types[type] }}</strong
-                ><span>{{ countType(type) }} 张</span>
-              </div>
-              <div class="breakdown-track">
-                <span
-                  [style.width.%]="
-                    coupons.length
-                      ? (countType(type) / coupons.length) * 100
-                      : 0
-                  "
-                ></span>
-              </div>
+              <button
+                class="coupon-name"
+                [routerLink]="['/coupons', coupon.id]"
+              >
+                {{ coupon.name }}</button
+              ><span class="coupon-code">{{ coupon.code }}</span>
             </div>
           </div>
-        </article>
-        <article class="overview-panel status-overview">
-          <h2>优惠券状态 <span>每一份优惠，井然有序</span></h2>
-          <div class="status-overview-grid">
-            <div *ngFor="let tab of statusTabs.slice(1)">
-              <span class="status-badge" [ngClass]="tab.id"
-                ><i></i>{{ tab.label }}</span
-              ><strong>{{ count(tab.id) }}<small>张</small></strong>
-            </div>
-          </div>
-          <a mat-button color="primary" routerLink="/coupons"
-            >查看全部优惠券<app-icon name="arrow"></app-icon
-          ></a>
-        </article>
-      </section>
-      <section class="coupon-panel" *ngIf="!overview" aria-label="优惠券列表">
-        <div class="panel-heading">
-          <div>
-            <h2>优惠券列表</h2>
-            <span>所有优惠，一目了然</span>
-          </div>
-          <button
-            mat-stroked-button
-            (click)="exportCsv()"
-            [disabled]="loading || !filtered.length || !!error"
+        </td></ng-container
+      >
+      <ng-container matColumnDef="value"
+        ><th mat-header-cell *matHeaderCellDef>割引内容</th>
+        <td mat-cell *matCellDef="let coupon">
+          <strong class="coupon-value">{{ getValue(coupon) }}</strong
+          ><span class="cell-secondary">{{
+            coupon.minimum
+              ? (coupon.minimum | number) + "円以上"
+              : "最低購入金額なし"
+          }}</span>
+        </td></ng-container
+      >
+      <ng-container matColumnDef="validity"
+        ><th mat-header-cell *matHeaderCellDef>有効期間</th>
+        <td mat-cell *matCellDef="let coupon">
+          <span class="date-cell">{{
+            coupon.startDate | date: "yyyy/MM/dd"
+          }}</span
+          ><span class="cell-secondary"
+            >〜 {{ coupon.endDate | date: "yyyy/MM/dd" }}</span
           >
-            <app-icon name="download"></app-icon>导出列表
-          </button>
-        </div>
-        <div class="status-tabs" role="group" aria-label="按状态筛选">
-          <button
-            *ngFor="let tab of statusTabs"
-            [class.active]="status === tab.id"
-            [attr.aria-pressed]="status === tab.id"
-            (click)="selectStatus(tab.id)"
+        </td></ng-container
+      >
+      <ng-container matColumnDef="usage"
+        ><th mat-header-cell *matHeaderCellDef>取得数 / 上限</th>
+        <td mat-cell *matCellDef="let coupon">
+          <div class="issuance">
+            <strong>{{ coupon.claimed | number }}</strong
+            ><span> / {{ coupon.total | number }}</span>
+          </div>
+          <div class="usage-track">
+            <span
+              [style.width.%]="usage(coupon)"
+              [class.muted]="
+                getStatus(coupon) === 'expired' ||
+                getStatus(coupon) === 'paused'
+              "
+            ></span>
+          </div></td
+      ></ng-container>
+      <ng-container matColumnDef="status"
+        ><th mat-header-cell *matHeaderCellDef>ステータス</th>
+        <td mat-cell *matCellDef="let coupon">
+          <span class="status-badge" [ngClass]="getStatus(coupon)"
+            ><i></i>{{ statuses[getStatus(coupon)] }}</span
           >
-            {{ tab.label }}<span>{{ count(tab.id) }}</span>
-          </button>
-        </div>
-        <form class="filter-bar" [formGroup]="filterForm" (ngSubmit)="search()">
-          <mat-form-field
-            appearance="outline"
-            class="search-field"
-            subscriptSizing="dynamic"
-            ><app-icon matPrefix name="search"></app-icon
-            ><input
-              matInput
-              formControlName="query"
-              placeholder="搜索优惠券名称或优惠码"
-              aria-label="搜索优惠券名称或优惠码" /><button
+        </td></ng-container
+      >
+      <ng-container matColumnDef="actions"
+        ><th mat-header-cell *matHeaderCellDef>操作</th>
+        <td mat-cell *matCellDef="let coupon">
+          <div class="row-actions">
+            <button
+              mat-button
+              class="edit-button"
+              (click)="edit(coupon)"
+              [disabled]="busy"
+            >
+              編集</button
+            ><button
               mat-icon-button
-              matSuffix
-              type="button"
-              *ngIf="filterForm.controls.query.value"
-              (click)="filterForm.controls.query.setValue(''); search()"
-              aria-label="清空搜索"
+              [matMenuTriggerFor]="rowMenu"
+              [attr.aria-label]="coupon.name + 'その他の操作'"
+              [disabled]="busy"
             >
-              <app-icon name="close"></app-icon></button></mat-form-field
-          ><mat-form-field
-            appearance="outline"
-            class="type-field"
-            subscriptSizing="dynamic"
-            ><mat-select formControlName="type" aria-label="优惠券类型"
-              ><mat-option value="all">全部类型</mat-option
-              ><mat-option value="cash">满减券</mat-option
-              ><mat-option value="discount">折扣券</mat-option
-              ><mat-option value="shipping">包邮券</mat-option></mat-select
-            ></mat-form-field
-          ><button mat-flat-button color="primary" type="submit">查询</button
-          ><button
-            mat-button
-            type="button"
-            class="reset-button"
-            (click)="resetFilters()"
-          >
-            重置</button
-          ><span class="filter-summary"
-            >共 <strong>{{ filtered.length }}</strong> 张优惠券</span
-          >
-        </form>
-        <div class="batch-bar" *ngIf="selected.size">
-          <span>已选择 {{ selected.size }} 张优惠券</span
-          ><button
-            mat-button
-            color="warn"
-            (click)="removeSelected()"
-            [disabled]="busy"
-          >
-            批量删除</button
-          ><button mat-button (click)="selected.clear()">取消选择</button>
-        </div>
-        <mat-progress-bar
-          mode="indeterminate"
-          *ngIf="busy"
-          aria-label="正在保存"
-        ></mat-progress-bar>
-        <div
-          class="loading-state"
-          *ngIf="loading"
-          aria-label="正在加载优惠券"
-          aria-busy="true"
-        >
-          <div class="skeleton-row" *ngFor="let i of [1, 2, 3, 4, 5, 6]">
-            <span></span><span></span><span></span><span></span>
+              <app-icon name="more"></app-icon></button
+            ><mat-menu #rowMenu="matMenu"
+              ><button mat-menu-item [routerLink]="['/coupons', coupon.id]">
+                <app-icon name="eye"></app-icon>詳細を表示</button
+              ><button mat-menu-item (click)="copyCode(coupon)">
+                <app-icon name="copy"></app-icon>コードをコピー</button
+              ><button mat-menu-item (click)="toggleEnabled(coupon)">
+                <app-icon [name]="coupon.enabled ? 'pause' : 'play'"></app-icon
+                >{{
+                  coupon.enabled ? "クーポンを停止" : "クーポンを有効にする"
+                }}</button
+              ><button
+                mat-menu-item
+                class="delete-menu"
+                (click)="remove([coupon])"
+              >
+                <app-icon name="trash"></app-icon>クーポンを削除
+              </button></mat-menu
+            >
           </div>
-        </div>
-        <div class="error-state" *ngIf="error && !loading" role="alert">
-          <app-icon name="help"></app-icon>
-          <h3>暂时无法加载优惠券</h3>
-          <p>{{ error }}</p>
-          <button mat-stroked-button (click)="load()">重新加载</button>
-        </div>
-        <div class="table-scroll" *ngIf="!loading && !error">
-          <table mat-table [dataSource]="visible" aria-label="优惠券管理表格">
-            <ng-container matColumnDef="select"
-              ><th mat-header-cell *matHeaderCellDef>
-                <mat-checkbox
-                  color="primary"
-                  [checked]="allSelected"
-                  [indeterminate]="selected.size > 0 && !allSelected"
-                  (change)="toggleAll()"
-                  aria-label="选择当前页全部优惠券"
-                ></mat-checkbox>
-              </th>
-              <td mat-cell *matCellDef="let coupon">
-                <mat-checkbox
-                  color="primary"
-                  [checked]="selected.has(coupon.id)"
-                  (change)="toggle(coupon.id)"
-                  [aria-label]="'选择' + coupon.name"
-                ></mat-checkbox></td
-            ></ng-container>
-            <ng-container matColumnDef="name"
-              ><th mat-header-cell *matHeaderCellDef>优惠券名称 / 优惠码</th>
-              <td mat-cell *matCellDef="let coupon">
-                <div class="coupon-name-cell">
-                  <span class="coupon-icon" [ngClass]="coupon.type"
-                    ><app-icon
-                      [name]="
-                        coupon.type === 'cash'
-                          ? 'ticket'
-                          : coupon.type === 'discount'
-                            ? 'percent'
-                            : 'truck'
-                      "
-                    ></app-icon
-                  ></span>
-                  <div>
-                    <button class="coupon-name" (click)="edit(coupon, true)">
-                      {{ coupon.name }}</button
-                    ><span class="coupon-code">{{ coupon.code }}</span>
-                  </div>
-                </div>
-              </td></ng-container
-            >
-            <ng-container matColumnDef="value"
-              ><th mat-header-cell *matHeaderCellDef>优惠内容</th>
-              <td mat-cell *matCellDef="let coupon">
-                <strong class="coupon-value">{{ getValue(coupon) }}</strong
-                ><span class="cell-secondary">{{
-                  coupon.minimum
-                    ? "满 " + coupon.minimum + " 元可用"
-                    : "无门槛使用"
-                }}</span>
-              </td></ng-container
-            >
-            <ng-container matColumnDef="validity"
-              ><th mat-header-cell *matHeaderCellDef>有效期</th>
-              <td mat-cell *matCellDef="let coupon">
-                <span class="date-cell">{{
-                  coupon.startDate | date: "yyyy.MM.dd"
-                }}</span
-                ><span class="cell-secondary"
-                  >至 {{ coupon.endDate | date: "yyyy.MM.dd" }}</span
-                >
-              </td></ng-container
-            >
-            <ng-container matColumnDef="usage"
-              ><th mat-header-cell *matHeaderCellDef>领取 / 发行量</th>
-              <td mat-cell *matCellDef="let coupon">
-                <div class="issuance">
-                  <strong>{{ coupon.claimed | number }}</strong
-                  ><span> / {{ coupon.total | number }}</span>
-                </div>
-                <div class="usage-track">
-                  <span
-                    [style.width.%]="usage(coupon)"
-                    [class.muted]="
-                      getStatus(coupon) === 'expired' ||
-                      getStatus(coupon) === 'paused'
-                    "
-                  ></span>
-                </div></td
-            ></ng-container>
-            <ng-container matColumnDef="status"
-              ><th mat-header-cell *matHeaderCellDef>状态</th>
-              <td mat-cell *matCellDef="let coupon">
-                <span class="status-badge" [ngClass]="getStatus(coupon)"
-                  ><i></i>{{ statuses[getStatus(coupon)] }}</span
-                >
-              </td></ng-container
-            >
-            <ng-container matColumnDef="actions"
-              ><th mat-header-cell *matHeaderCellDef>操作</th>
-              <td mat-cell *matCellDef="let coupon">
-                <div class="row-actions">
-                  <button
-                    mat-button
-                    class="edit-button"
-                    (click)="edit(coupon)"
-                    [disabled]="busy"
-                  >
-                    编辑</button
-                  ><button
-                    mat-icon-button
-                    [matMenuTriggerFor]="rowMenu"
-                    [attr.aria-label]="coupon.name + '更多操作'"
-                    [disabled]="busy"
-                  >
-                    <app-icon name="more"></app-icon></button
-                  ><mat-menu #rowMenu="matMenu"
-                    ><button mat-menu-item (click)="edit(coupon, true)">
-                      <app-icon name="eye"></app-icon>查看详情</button
-                    ><button mat-menu-item (click)="copyCode(coupon)">
-                      <app-icon name="copy"></app-icon>复制优惠码</button
-                    ><button mat-menu-item (click)="toggleEnabled(coupon)">
-                      <app-icon
-                        [name]="coupon.enabled ? 'pause' : 'play'"
-                      ></app-icon
-                      >{{
-                        coupon.enabled ? "停用优惠券" : "启用优惠券"
-                      }}</button
-                    ><button
-                      mat-menu-item
-                      class="delete-menu"
-                      (click)="remove([coupon])"
-                    >
-                      <app-icon name="trash"></app-icon>删除优惠券
-                    </button></mat-menu
-                  >
-                </div>
-              </td></ng-container
-            >
-            <tr mat-header-row *matHeaderRowDef="columns"></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: columns"
-              [class.selected-row]="selected.has(row.id)"
-            ></tr>
-          </table>
-        </div>
-        <div class="empty-state" *ngIf="!loading && !error && !filtered.length">
-          <span><app-icon name="ticket"></app-icon></span>
-          <h3>
-            {{
-              coupons.length ? "还没有找到这份优惠" : "第一份心意，从这里开始"
-            }}
-          </h3>
-          <p>
-            {{
-              coupons.length
-                ? "换个关键词或筛选条件，再找找看。"
-                : "创建你的第一张优惠券，给顾客一个再次心动的理由。"
-            }}
-          </p>
-          <button
-            mat-stroked-button
-            color="primary"
-            (click)="coupons.length ? resetFilters() : edit()"
-          >
-            {{ coupons.length ? "清除筛选" : "创建优惠券" }}
-          </button>
-        </div>
-        <div class="table-footer">
-          <span class="table-footer-note"
-            ><app-icon name="lock"></app-icon> 数据已保存在当前浏览器</span
-          ><mat-paginator
-            [length]="filtered.length"
-            [pageIndex]="pageIndex"
-            [pageSize]="pageSize"
-            [pageSizeOptions]="[6, 12, 24]"
-            (page)="paginate($event)"
-            showFirstLastButtons
-            aria-label="优惠券分页"
-          ></mat-paginator>
-        </div>
-      </section>
-      <div class="bottom-tip">
-        <app-icon name="spark"></app-icon
-        ><span>好的优惠，是下一次相遇的开始。</span
-        ><span class="tip-line"></span
-        ><span class="tip-brand">MADE FOR MEANINGFUL CONNECTIONS</span>
-      </div>
-      <footer class="page-footer">
-        <span>© 2026 券刻 Coupon Studio</span><span>简单管理 · 用心经营</span>
-      </footer>
-    </main>
+        </td></ng-container
+      >
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: columns"
+        [class.selected-row]="selected.has(row.id)"
+      ></tr>
+    </table>
   </div>
+  <div class="empty-state" *ngIf="!loading && !error && !total">
+    <span><app-icon name="ticket"></app-icon></span>
+    <h3>
+      {{
+        count("all") ? "該当するクーポンがありません" : "クーポンがありません"
+      }}
+    </h3>
+    <p>
+      {{
+        count("all")
+          ? "キーワードや絞り込み条件を変更してみてください。"
+          : "クーポンを作成して配布を始めましょう。"
+      }}
+    </p>
+    <button
+      mat-stroked-button
+      color="primary"
+      (click)="count('all') ? resetFilters() : edit()"
+    >
+      {{ count("all") ? "絞り込みを解除" : "クーポンを作成" }}
+    </button>
+  </div>
+  <!-- length 使用接口的 total。若使用本页数组长度，翻页按钮会被错误地禁用。 -->
+  <div class="table-footer">
+    <span class="table-footer-note"
+      ><app-icon name="lock"></app-icon> ローカルサーバーに保存されます</span
+    ><mat-paginator
+      [length]="total"
+      [disabled]="loading || busy || !!error"
+      [pageIndex]="pageIndex"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[6, 12, 24]"
+      (page)="paginate($event)"
+      showFirstLastButtons
+      aria-label="クーポンのページ切り替え"
+    ></mat-paginator>
+  </div>
+</section>
+<div class="bottom-tip">
+  <app-icon name="spark"></app-icon
+  ><span>次のお買い物につながるクーポンを。</span><span class="tip-line"></span
+  ><span class="tip-brand">コアラ クーポンスタジオ</span>
 </div>
+<footer class="page-footer">
+  <span>© 2026 コアラ クーポンスタジオ</span><span>クーポン管理システム</span>
+</footer>

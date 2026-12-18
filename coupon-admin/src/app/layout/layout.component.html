@@ -1,0 +1,105 @@
+<div class="workspace">
+  <button
+    class="sidebar-backdrop"
+    *ngIf="mobileMenu"
+    (click)="mobileMenu = false"
+    aria-label="メニューを閉じる"
+  ></button>
+  <aside class="sidebar" [class.open]="mobileMenu">
+    <a class="brand" routerLink="/coupons"
+      ><span class="brand-mark"><app-icon name="ticket"></app-icon></span
+      ><span>コアラ<span class="brand-en">クーポンスタジオ</span></span></a
+    >
+    <div class="workspace-switch">
+      <span class="workspace-avatar">券</span>
+      <div><strong>コアラアプリ</strong><span>販促管理</span></div>
+      <span class="workspace-tag">デモ</span>
+    </div>
+    <p class="nav-label">管理画面</p>
+    <nav aria-label="メインメニュー">
+      <a
+        *ngFor="let item of links"
+        [routerLink]="item.url"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        (click)="mobileMenu = false"
+      >
+        <app-icon [name]="item.icon"></app-icon>{{ item.title }}
+        <span
+          class="nav-count"
+          *ngIf="item.url === '/coupons' && (total$ | async) as total"
+          >{{ total }}</span
+        >
+      </a>
+    </nav>
+    <div class="sidebar-note">
+      <div class="note-icon">
+        <app-icon name="leaf"></app-icon><span class="note-spark">✧</span>
+      </div>
+      <strong>クーポンの配布設定</strong>
+      <p>アプリへの掲載前に、<br />表示内容を確認できます。</p>
+      <button routerLink="/coupon-center" (click)="mobileMenu = false">
+        プレビューを見る <app-icon name="arrow"></app-icon>
+      </button>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="help-link" (click)="help()">
+        <app-icon name="help"></app-icon>使い方ガイド<app-icon
+          name="right"
+        ></app-icon>
+      </button>
+      <div class="local-status">
+        <span></span> ローカルデモ <span class="version">v1.0</span>
+      </div>
+    </div>
+  </aside>
+  <div class="workspace-main">
+    <header class="topbar">
+      <div class="breadcrumbs">
+        <button
+          mat-icon-button
+          class="mobile-toggle"
+          [attr.aria-expanded]="mobileMenu"
+          (click)="mobileMenu = !mobileMenu"
+          aria-label="メニューを開く"
+        >
+          <app-icon name="menu"></app-icon></button
+        ><span>管理画面</span><app-icon name="right"></app-icon
+        ><strong>{{ pageTitle }}</strong>
+      </div>
+      <div class="topbar-actions">
+        <span class="today">{{ today | date: "yyyy年M月d日" }}</span
+        ><button
+          mat-icon-button
+          (click)="help()"
+          aria-label="使い方ガイドを開く"
+          matTooltip="使い方ガイド"
+        >
+          <app-icon name="help"></app-icon></button
+        ><span class="header-divider"></span
+        ><button
+          class="profile"
+          aria-label="管理者メニュー"
+          [matMenuTriggerFor]="profileMenu"
+        >
+          <!-- 昵称和角色来自 /api/auth/profile，页面不再写死演示账号的资料。 -->
+          <span class="avatar">{{
+            (profile?.username || "A").charAt(0).toUpperCase()
+          }}</span
+          ><span
+            >{{ profile?.displayName }}<small>{{ profile?.role }}</small></span
+          ><app-icon name="down"></app-icon></button
+        ><mat-menu #profileMenu="matMenu"
+          ><button mat-menu-item (click)="auth.logout()">
+            <app-icon name="logout"></app-icon>ログアウト
+          </button></mat-menu
+        >
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 外层 outlet 负责切换登录页和管理后台，内层只替换当前业务页面。 -->
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

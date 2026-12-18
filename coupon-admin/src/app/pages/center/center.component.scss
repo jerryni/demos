@@ -1,0 +1,121 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 328px;
+  gap: 28px;
+  align-items: start;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.categories {
+  margin: 18px 0 12px;
+}
+.categories input {
+  width: 122px;
+  max-width: 100%;
+  height: 30px;
+}
+.categories b {
+  font-size: 12px;
+  margin-right: 4px;
+}
+.categories .pill {
+  border: 0;
+  cursor: pointer;
+  background: #eff4eb;
+  color: #416538;
+}
+.picker {
+  margin-bottom: 12px;
+}
+.picker select {
+  flex: 1;
+}
+.placement {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  flex-wrap: wrap;
+}
+.coupon {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 110px;
+  overflow-wrap: anywhere;
+}
+.coupon b {
+  font-weight: 550;
+}
+.handle {
+  cursor: grab;
+  font-size: 20px;
+  color: #9cab94;
+  touch-action: none;
+}
+.controls {
+  margin-left: auto;
+  gap: 12px;
+  font-size: 12px;
+}
+.controls .plain:disabled {
+  opacity: 0.3;
+}
+.remove {
+  color: #a66b54;
+}
+.rules {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #f7f9f4;
+  border-radius: 8px;
+}
+aside {
+  position: sticky;
+  top: 20px;
+  min-width: 0;
+}
+@media (max-width: 1130px) {
+  .workspace {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) 292px;
+  }
+  .controls {
+    flex-basis: 100%;
+    padding-left: 18px;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 940px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    width: 100%;
+    max-width: 344px;
+    margin: 0 auto 24px;
+  }
+  .controls {
+    flex-basis: auto;
+  }
+}
+@media (max-width: 560px) {
+  .controls {
+    flex-basis: 100%;
+    padding: 0;
+  }
+  .picker select {
+    flex-basis: 100%;
+  }
+  .controls {
+    gap: 9px;
+  }
+}

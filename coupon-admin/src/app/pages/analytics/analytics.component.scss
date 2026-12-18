@@ -1,0 +1,32 @@
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  column-gap: 18px;
+}
+.filter select {
+  min-width: 140px;
+}
+.dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  max-width: 100%;
+}
+.panel p {
+  margin-top: 6px;
+}
+@media (max-width: 1080px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .dates {
+    width: 100%;
+  }
+  .dates input {
+    flex: 1;
+  }
+}

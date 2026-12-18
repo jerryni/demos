@@ -1,0 +1,222 @@
+<div class="ops">
+  <a class="link back" routerLink="/coupons">← クーポン一覧へ</a>
+  <div *ngIf="loading && !report" class="loading">
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  </div>
+  <div class="panel empty" *ngIf="error" role="alert">
+    {{ error }}<button mat-button (click)="load()">再試行</button>
+  </div>
+  <ng-container *ngIf="!error && report as r">
+    <ng-container *ngIf="r.coupon as c">
+      <header class="heading">
+        <div>
+          <div class="line">
+            <h1>{{ c.name }}</h1>
+            <span class="pill" [ngClass]="c.status">{{
+              status[c.status]
+            }}</span>
+          </div>
+          <p>{{ campaign }} · {{ types[c.type] }} · {{ c.code }}</p>
+        </div>
+        <div class="actions">
+          <button
+            mat-stroked-button
+            (click)="toggle(c)"
+            [disabled]="busy || loading"
+          >
+            {{ c.enabled ? "停止する" : "有効にする" }}
+          </button>
+          <button mat-stroked-button (click)="edit(c, true)">
+            <app-icon name="copy"></app-icon>複製
+          </button>
+          <button mat-flat-button color="primary" (click)="edit(c)">
+            <app-icon name="edit"></app-icon>クーポンを編集
+          </button>
+        </div>
+      </header>
+      <section class="metrics">
+        <div class="metric">
+          <span><app-icon name="ticket"></app-icon>発行上限</span
+          ><b>{{ c.total | number }}</b
+          ><small>残り {{ c.total - c.claimed | number }} 枚</small>
+        </div>
+        <div class="metric">
+          <span><app-icon name="gift"></app-icon>取得済み</span
+          ><b>{{ c.claimed | number }}</b
+          ><small>取得率 {{ c.claimed / c.total | percent: "1.1-1" }}</small>
+        </div>
+        <div class="metric">
+          <span><app-icon name="check"></app-icon>利用済み</span
+          ><b>{{ c.used | number }}</b
+          ><small>売上 ¥{{ r.summary.gmv | number: "1.0-0" }}</small>
+        </div>
+        <div class="metric">
+          <span><app-icon name="percent"></app-icon>利用率</span
+          ><b>{{ r.summary.rate }}%</b
+          ><small>割引 ¥{{ r.summary.saving | number: "1.0-0" }}</small>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="bar">
+          <h2>取得・利用の推移</h2>
+          <div class="seg">
+            <button
+              *ngFor="let n of [7, 30]"
+              [attr.aria-pressed]="days === n"
+              (click)="load(n)"
+            >
+              過去 {{ n }} 日間
+            </button>
+          </div>
+        </div>
+        <mat-progress-bar
+          *ngIf="loading"
+          mode="indeterminate"
+        ></mat-progress-bar>
+        <app-chart
+          [options]="line"
+          label="取得日と利用日ごとの枚数"
+        ></app-chart>
+      </section>
+      <section class="panel flush">
+        <mat-tab-group [animationDuration]="'0ms'">
+          <mat-tab label="基本情報"
+            ><div class="pad info">
+              <div class="ticket">
+                <app-icon
+                  [name]="c.type === 'shipping' ? 'truck' : 'ticket'"
+                ></app-icon
+                ><strong>{{ value(c) }}</strong
+                ><span>{{
+                  c.minimum
+                    ? (c.minimum | number) + "円以上"
+                    : "最低購入金額なし"
+                }}</span
+                ><small
+                  >{{ c.startDate | date: "yyyy/MM/dd" }} 〜
+                  {{ c.endDate | date: "yyyy/MM/dd" }}</small
+                >
+              </div>
+              <dl>
+                <dt>クーポンID</dt>
+                <dd>{{ c.id }}</dd>
+                <dt>クーポンコード</dt>
+                <dd>{{ c.code }}</dd>
+                <dt>キャンペーン</dt>
+                <dd>
+                  <a
+                    *ngIf="c.campaignId; else noCampaign"
+                    class="link"
+                    [routerLink]="['/campaigns', c.campaignId]"
+                    >{{ campaign }} →</a
+                  ><ng-template #noCampaign>未設定</ng-template>
+                </dd>
+                <dt>作成日時</dt>
+                <dd>{{ c.createdAt | date: "yyyy/MM/dd HH:mm" }}</dd>
+                <dt>作成者</dt>
+                <dd>{{ c.creator || "デモシステム" }}</dd>
+              </dl>
+            </div></mat-tab
+          >
+          <mat-tab label="利用条件"
+            ><div class="pad">
+              <dl>
+                <dt>割引内容</dt>
+                <dd>{{ types[c.type] }} · {{ value(c) }}</dd>
+                <dt>最低購入金額</dt>
+                <dd>
+                  {{ c.minimum ? (c.minimum | number) + "円以上" : "条件なし" }}
+                </dd>
+                <dt>有効期間</dt>
+                <dd>
+                  {{ c.startDate | date: "yyyy/MM/dd" }} 〜
+                  {{ c.endDate | date: "yyyy/MM/dd" }}（両日を含む）
+                </dd>
+                <dt>適用条件</dt>
+                <dd>{{ c.description || "利用条件の記載はありません" }}</dd>
+                <ng-container *ngIf="r.placement as item; else unlisted">
+                  <dt>クーポンセンター</dt>
+                  <dd>
+                    {{ item.category }} ·
+                    {{ item.online ? "掲載中" : "非掲載" }} ·
+                    {{ item.start | date: "yyyy/MM/dd" }} 〜
+                    {{ item.end | date: "yyyy/MM/dd" }}
+                  </dd>
+                  <dt>取得制限</dt>
+                  <dd>
+                    {{
+                      item.scope === "new"
+                        ? "新規ユーザー"
+                        : item.scope === "member"
+                          ? "会員"
+                          : "全ユーザー"
+                    }}
+                    · お一人様 {{ item.limit }} 枚、1日あたり
+                    {{ item.daily }} 枚
+                  </dd>
+                </ng-container>
+                <ng-template #unlisted
+                  ><dt>クーポンセンター</dt>
+                  <dd>公開中の掲載枠はありません</dd></ng-template
+                >
+                <dt>配布設定</dt>
+                <dd>
+                  <a class="link" routerLink="/coupon-center"
+                    >クーポンセンターの設定を見る →</a
+                  >
+                </dd>
+              </dl>
+            </div></mat-tab
+          >
+          <mat-tab label="取得履歴"
+            ><ng-template matTabContent
+              ><app-ledger
+                [couponId]="c.id"
+                (changed)="load()"
+              ></app-ledger></ng-template
+          ></mat-tab>
+          <mat-tab label="利用履歴"
+            ><ng-template matTabContent
+              ><app-ledger
+                [couponId]="c.id"
+                [usedOnly]="true"
+              ></app-ledger></ng-template
+          ></mat-tab>
+          <mat-tab label="操作履歴">
+            <div class="scroll">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>日時</th>
+                    <th>担当者</th>
+                    <th>操作</th>
+                    <th>詳細</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    *ngFor="
+                      let entry of r.logs
+                        | slice: logPage * 10 : (logPage + 1) * 10
+                    "
+                  >
+                    <td>{{ entry.at | date: "yyyy/MM/dd HH:mm:ss" }}</td>
+                    <td>{{ entry.operator }}</td>
+                    <td>{{ entry.action }}</td>
+                    <td>{{ entry.reason || "—" }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <mat-paginator
+              *ngIf="r.logs.length > 10"
+              [length]="r.logs.length"
+              [pageIndex]="logPage"
+              [pageSize]="10"
+              [hidePageSize]="true"
+              (page)="logPage = $event.pageIndex"
+            ></mat-paginator>
+          </mat-tab>
+        </mat-tab-group></section></ng-container
+  ></ng-container>
+</div>

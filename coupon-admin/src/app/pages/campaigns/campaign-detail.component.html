@@ -1,0 +1,168 @@
+<div class="ops">
+  <a class="link back" routerLink="/campaigns">← キャンペーン一覧へ</a>
+  <div class="loading" *ngIf="loading">
+    <mat-progress-bar
+      mode="indeterminate"
+      aria-label="詳細を読み込み中"
+    ></mat-progress-bar>
+  </div>
+  <div class="panel empty" *ngIf="error" role="alert">
+    {{ error }} <button mat-button (click)="load()">再読み込み</button>
+  </div>
+  <ng-container *ngIf="!loading && !error && data as c">
+    <header class="heading">
+      <div>
+        <div class="line">
+          <h1>{{ c.name }}</h1>
+          <span class="pill" [ngClass]="c.status">{{ labels[c.status] }}</span>
+        </div>
+        <p>
+          {{ c.id }} · {{ c.startDate | date: "yyyy/MM/dd" }} 〜
+          {{ c.endDate | date: "yyyy/MM/dd" }}
+        </p>
+      </div>
+      <app-campaign-actions
+        [item]="c"
+        [detail]="true"
+        (changed)="load()"
+        (removed)="router.navigateByUrl('/campaigns')"
+      ></app-campaign-actions>
+    </header>
+    <section class="metrics" aria-label="キャンペーン累計実績">
+      <div class="metric">
+        <span><app-icon name="gift"></app-icon>累計取得枚数</span
+        ><b>{{ c.claimed | number }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="check"></app-icon>累計利用枚数</span
+        ><b>{{ c.used | number }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="percent"></app-icon>利用率</span
+        ><b>{{ (c.claimed ? c.used / c.claimed : 0) | percent: "1.0-2" }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="trend"></app-icon>利用時の売上（円）</span
+        ><b>{{ c.gmv | number: "1.0-0" }}</b>
+      </div>
+    </section>
+    <div class="summary">
+      <section class="panel">
+        <div class="bar"><h2>配布条件</h2></div>
+        <dl>
+          <dt>対象者</dt>
+          <dd>{{ scopes[c.scope] }}</dd>
+          <dt>配布経路</dt>
+          <dd>{{ c.channels.join(" · ") }}</dd>
+          <dt>説明</dt>
+          <dd class="desc">{{ c.description || "未入力" }}</dd>
+          <dt>作成者</dt>
+          <dd>{{ c.creator }}</dd>
+          <dt>最終更新</dt>
+          <dd>
+            {{ c.editor || c.creator }} ·
+            {{ c.updatedAt | date: "yyyy/MM/dd HH:mm" }}
+          </dd>
+        </dl>
+      </section>
+      <section class="panel budget">
+        <div class="bar">
+          <h2>予算の利用状況</h2>
+          <span
+            class="pill"
+            [ngClass]="c.spent >= c.budget ? 'red' : 'green'"
+            >{{ c.spent / c.budget | percent: "1.0-2" }}</span
+          >
+        </div>
+        <small>使用額（円）</small
+        ><strong>{{ c.spent | number: "1.0-0" }}</strong>
+        <mat-progress-bar
+          [color]="c.spent >= c.budget ? 'warn' : 'primary'"
+          [value]="(c.spent / c.budget) * 100"
+          aria-label="予算消化率"
+        ></mat-progress-bar>
+        <div class="usage">
+          <span>予算 ¥{{ c.budget | number: "1.0-0" }}</span
+          ><span
+            >{{ c.spent > c.budget ? "超過" : "残り" }} ¥{{
+              (c.spent > c.budget ? c.spent - c.budget : c.budget - c.spent)
+                | number: "1.0-0"
+            }}</span
+          >
+        </div>
+        <p [class.form-error]="c.spent >= c.budget">
+          {{
+            c.spent >= c.budget
+              ? "予算の上限に達したため、新規発行を停止しています。取得済みのクーポンは利用できます。"
+              : "決済時の割引額を集計し、予算に達すると新規発行を停止します。"
+          }}
+        </p>
+      </section>
+    </div>
+    <section class="panel flush">
+      <div class="pad">
+        <div class="line">
+          <h2>対象クーポン</h2>
+          <span class="pill">{{ c.coupons.length }} 件</span
+          ><a class="link adjust" [routerLink]="['/campaigns', c.id, 'edit']"
+            >紐付けを変更</a
+          ><button mat-stroked-button (click)="createCoupon(c.id)">
+            <app-icon name="plus"></app-icon>クーポン作成
+          </button>
+        </div>
+        <p>
+          現在の対象クーポンです。累計実績は取得時のキャンペーンに計上されます。
+        </p>
+      </div>
+      <div class="scroll" *ngIf="c.coupons.length; else none">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>クーポン名 / コード</th>
+              <th>割引内容</th>
+              <th>最低購入金額</th>
+              <th>有効期間</th>
+              <th>残数</th>
+              <th>ステータス</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let coupon of c.coupons">
+              <td>
+                <a class="link" [routerLink]="['/coupons', coupon.id]">{{
+                  coupon.name
+                }}</a
+                ><small>{{ coupon.code }}</small>
+              </td>
+              <td>
+                {{ discount(coupon) }}<small>{{ types[coupon.type] }}</small>
+              </td>
+              <td>
+                {{
+                  coupon.minimum
+                    ? (coupon.minimum | number) + "円以上"
+                    : "条件なし"
+                }}
+              </td>
+              <td>
+                {{ coupon.startDate | date: "yyyy/MM/dd" }} 〜
+                {{ coupon.endDate | date: "yyyy/MM/dd" }}
+              </td>
+              <td>{{ coupon.total - coupon.claimed | number }}</td>
+              <td>
+                <span class="pill" [ngClass]="coupon.status">{{
+                  statuses[coupon.status]
+                }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #none
+        ><div class="empty">
+          対象クーポンがありません。既存のクーポンを選択するか、新しく作成してください。
+        </div></ng-template
+      >
+    </section>
+  </ng-container>
+</div>

@@ -1,48 +1,49 @@
 <div class="login-page">
-  <section class="brand-story" aria-label="券刻品牌介绍">
+  <section class="brand-story" aria-label="コアラのご紹介">
     <a class="brand" routerLink="/login"
       ><span class="brand-mark"><app-icon name="ticket"></app-icon></span
-      ><span>券刻<span class="brand-en">COUPON STUDIO</span></span></a
+      ><span>コアラ<span class="brand-en">クーポンスタジオ</span></span></a
     >
     <div class="story-copy">
-      <span class="eyebrow"><span></span> SMALL OFFERS. BIG CONNECTIONS.</span>
-      <h1>一份优惠，<br />下一次心动。</h1>
+      <span class="eyebrow"><span></span> コアラの販促ツール</span>
+      <h1>クーポンで、<br />また会える。</h1>
       <p>
-        把每一次相遇，变成长久的喜欢。<br />让优惠管理简单一点，让生意更近一步。
+        最初のお買い物から、次のご来店まで。<br />クーポンの作成も、効果の確認も、ここから。
       </p>
     </div>
     <div class="ticket-art" aria-hidden="true">
       <span class="art-circle circle-one"></span
       ><span class="art-circle circle-two"></span>
       <div class="floating-note">
-        <app-icon name="check"></app-icon> 每一份心意，都有回响
+        <app-icon name="check"></app-icon> クーポンを取得しました
       </div>
       <div class="art-ticket">
         <div class="ticket-top">
-          <span>券刻 · 给生活一点小惊喜</span><app-icon name="spark"></app-icon>
+          <span>コアラ · お買い物クーポン</span
+          ><app-icon name="spark"></app-icon>
         </div>
         <div class="art-value">
-          <span>¥</span>50<small>满 299 元可用</small>
+          <span>¥</span>500<small>2,990円以上で利用可</small>
         </div>
         <div class="ticket-dash"></div>
         <div class="ticket-bottom">
-          <span>让美好，即刻发生</span
+          <span>次のお買い物にどうぞ</span
           ><span class="barcode">|||| ||||| || ||||| |||</span>
         </div>
       </div>
       <span class="art-spark">✳</span>
-      <div class="art-caption">GOOD THINGS ARE COMING.</div>
+      <div class="art-caption">お買い物をもっと楽しく</div>
     </div>
-    <p class="story-footer">更轻松的管理，更有温度的连接。</p>
+    <p class="story-footer">また訪れたくなるお店づくりを。</p>
   </section>
   <main class="login-main">
-    <span class="login-top-note">优惠券管理工作台</span>
+    <span class="login-top-note">クーポン管理システム</span>
     <div class="login-form-wrap">
-      <span class="welcome-label">WELCOME BACK</span>
-      <h2>欢迎回来 <span class="wave">✳</span></h2>
-      <p class="login-description">登录券刻，开启今天的美好生意。</p>
+      <span class="welcome-label">管理者専用</span>
+      <h2>ログイン <span class="wave">✳</span></h2>
+      <p class="login-description">コアラの管理画面にログインしてください。</p>
       <form [formGroup]="form" (ngSubmit)="submit()">
-        <label for="username">管理员账号</label
+        <label for="username">ログインID</label
         ><mat-form-field appearance="outline"
           ><app-icon matPrefix name="user"></app-icon
           ><input
@@ -50,10 +51,10 @@
             id="username"
             formControlName="username"
             autocomplete="username"
-            placeholder="请输入账号"
-          /><mat-error>请输入管理员账号</mat-error></mat-form-field
+            placeholder="ログインIDを入力"
+          /><mat-error>ログインIDを入力してください</mat-error></mat-form-field
         >
-        <label for="password">登录密码</label
+        <label for="password">パスワード</label
         ><mat-form-field appearance="outline"
           ><app-icon matPrefix name="lock"></app-icon
           ><input
@@ -62,23 +63,25 @@
             formControlName="password"
             [type]="hidePassword ? 'password' : 'text'"
             autocomplete="current-password"
-            placeholder="请输入密码"
+            placeholder="パスワードを入力"
           /><button
             mat-icon-button
             matSuffix
             type="button"
             (click)="hidePassword = !hidePassword"
-            [attr.aria-label]="hidePassword ? '显示密码' : '隐藏密码'"
+            [attr.aria-label]="
+              hidePassword ? 'パスワードを表示' : 'パスワードを隠す'
+            "
           >
             <app-icon
               [name]="hidePassword ? 'eye' : 'eyeOff'"
             ></app-icon></button
-          ><mat-error>请输入登录密码</mat-error></mat-form-field
+          ><mat-error>パスワードを入力してください</mat-error></mat-form-field
         >
         <div class="remember-row">
           <mat-checkbox formControlName="remember" color="primary"
-            >7 天内记住我</mat-checkbox
-          ><span>欢迎体验券刻</span>
+            >7日間ログイン状態を保持</mat-checkbox
+          >
         </div>
         <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
         <button
@@ -88,30 +91,33 @@
           type="submit"
           [disabled]="loading"
         >
-          {{ loading ? "正在登录…" : "登录工作台"
+          {{ loading ? "ログイン中…" : "ログイン"
           }}<app-icon name="arrow"></app-icon>
         </button>
         <mat-progress-bar
           *ngIf="loading"
           mode="indeterminate"
-          aria-label="正在登录"
+          aria-label="ログイン中"
         ></mat-progress-bar>
       </form>
       <div class="demo-account">
         <span class="demo-icon"><app-icon name="spark"></app-icon></span>
         <div>
-          <strong>体验账号已为你准备好</strong>
+          <strong>デモ用アカウント</strong>
           <p>
-            账号 <code>admin</code><span> / </span>密码 <code>admin123</code>
+            ID <code>admin</code><span> / </span>パスワード
+            <code>admin123</code>
           </p>
         </div>
       </div>
       <p class="privacy-note">
-        <app-icon name="lock"></app-icon> 纯前端演示 · 数据仅保存在当前浏览器
+        <!-- 多个浏览器现在访问同一个本地服务，共享优惠券数据。 -->
+        <app-icon name="lock"></app-icon>
+        デモ環境では上記のアカウントをご利用ください
       </p>
     </div>
     <footer>
-      © {{ 2026 }} 券刻 Coupon Studio<span>每一份优惠，都值得认真对待。</span>
+      © {{ 2026 }} コアラ クーポンスタジオ<span>クーポン管理システム</span>
     </footer>
   </main>
 </div>

@@ -1,120 +1,99 @@
 import { Injectable } from "@angular/core";
-import { map, Observable, timer } from "rxjs";
-import { Coupon } from "./coupon.model";
-import { seedCoupons } from "./seed";
+import { HttpClient } from "@angular/common/http";
+import { BehaviorSubject, tap, map, Observable } from "rxjs";
+import { ApiResponse } from "./api.model";
+import {
+  Coupon,
+  CouponFilter,
+  CouponInput,
+  CouponPage,
+  CouponStatistics,
+} from "./coupon.model";
+
+/**
+ * 组件关心何时加载以及如何显示。这个服务负责决定 URL、HTTP 方法和请求参数。
+ * 模拟延迟、业务校验和 JSON 读写已移至 Express。以后接入同样格式的真实接口时，
+ * 可以沿用这里的调用方式。所有请求都由 ApiInterceptor 统一处理 Token 和错误。
+ */
 @Injectable({ providedIn: "root" })
 export class CouponService {
-  private readonly key = "coupon-admin.coupons.v1";
-  private request<T>(operation: () => T): Observable<T> {
-    return timer(350).pipe(map(operation));
+  // 相对路径会发到当前站点。开发阶段由 Angular CLI 按 proxy.conf.json 转发给 3000。
+  private readonly baseUrl = "/api/coupons";
+
+  // 统计请求成功后通知公共侧栏。BehaviorSubject 会把最近一次结果交给新订阅者。
+  private total = new BehaviorSubject<number | null>(null);
+  readonly total$ = this.total.asObservable();
+  constructor(private http: HttpClient) {}
+
+  list(
+    filter: CouponFilter,
+    page: number,
+    pageSize: number,
+  ): Observable<CouponPage> {
+    // HttpClient 自动把 params 编码成查询字符串，中文、空格等无需自己拼接和转义。
+    // map 取出响应中的 data，使组件收到 { list, total, page, pageSize }。
+    return this.http
+      .get<ApiResponse<CouponPage>>(this.baseUrl, {
+        params: { ...filter, page, pageSize },
+      })
+      .pipe(map((response) => response.data));
   }
-  private read(): Coupon[] {
-    const raw = localStorage.getItem(this.key);
-    if (!raw) {
-      const initial = seedCoupons();
-      this.write(initial);
-      return initial;
-    }
-    try {
-      const result: unknown = JSON.parse(raw);
-      if (
-        !Array.isArray(result) ||
-        !result.every(
-          (row) =>
-            row &&
-            typeof row.id === "string" &&
-            typeof row.name === "string" &&
-            typeof row.code === "string" &&
-            ["cash", "discount", "shipping"].includes(row.type) &&
-            typeof row.total === "number" &&
-            typeof row.claimed === "number" &&
-            typeof row.used === "number" &&
-            typeof row.value === "number" &&
-            typeof row.minimum === "number" &&
-            typeof row.startDate === "string" &&
-            typeof row.endDate === "string" &&
-            typeof row.enabled === "boolean",
-        )
-      )
-        throw new Error("invalid data");
-      return result as Coupon[];
-    } catch {
-      throw new Error(
-        "本地优惠券数据无法读取。请备份后清除 coupon-admin.coupons.v1 存储，再刷新页面。",
+
+  statistics(): Observable<CouponStatistics> {
+    // 概览、状态标签与顶部数字都统计全库，不能用当前页的 6 条记录计算。
+    return this.http
+      .get<ApiResponse<CouponStatistics>>(this.baseUrl + "/statistics")
+      .pipe(
+        map((response) => response.data),
+        tap((stats) => this.total.next(stats.total)),
       );
-    }
   }
-  private write(coupons: Coupon[]): void {
-    try {
-      localStorage.setItem(this.key, JSON.stringify(coupons));
-    } catch {
-      throw new Error("保存失败，请检查浏览器的本地存储权限或可用空间。");
-    }
+
+  detail(id: string): Observable<Coupon> {
+    return this.http
+      .get<ApiResponse<Coupon>>(this.baseUrl + "/" + encodeURIComponent(id))
+      .pipe(map((response) => response.data));
   }
-  list(): Observable<Coupon[]> {
-    return this.request(() => this.read());
-  }
-  save(input: Coupon): Observable<Coupon> {
-    return this.request(() => {
-      const coupons = this.read();
-      const coupon = {
-        ...input,
-        code: input.code.trim().toUpperCase(),
-        name: input.name.trim(),
-      };
-      if (
-        coupons.some(
-          (item) =>
-            item.id !== coupon.id &&
-            item.code.toLowerCase() === coupon.code.toLowerCase(),
+
+  save(input: CouponInput, id?: string): Observable<Coupon> {
+    // 创建用 POST，编辑用 PUT。两者都返回服务端最终保存的优惠券。
+    const request = id
+      ? this.http.put<ApiResponse<Coupon>>(
+          this.baseUrl + "/" + encodeURIComponent(id),
+          input,
         )
-      )
-        throw new Error("这个优惠码已存在，请换一个试试。");
-      if (!coupon.name || !/^[A-Z0-9_-]{3,24}$/.test(coupon.code))
-        throw new Error("请填写有效的名称和优惠码。");
-      if (coupon.startDate > coupon.endDate)
-        throw new Error("结束日期不能早于开始日期。");
-      if (
-        !Number.isInteger(coupon.total) ||
-        coupon.total < Math.max(1, coupon.claimed)
-      )
-        throw new Error("发行量必须是正整数，且不能小于已领取数量。");
-      if (
-        coupon.type === "cash" &&
-        (coupon.value <= 0 ||
-          (coupon.minimum > 0 && coupon.minimum < coupon.value))
-      )
-        throw new Error("满减门槛不能小于优惠金额（无门槛时可填 0）。");
-      if (
-        coupon.type === "discount" &&
-        (coupon.value < 0.1 || coupon.value > 9.9)
-      )
-        throw new Error("折扣必须在 0.1 到 9.9 折之间。");
-      const index = coupons.findIndex((item) => item.id === coupon.id);
-      if (coupon.id && index === -1)
-        throw new Error("这张优惠券已被删除，请刷新列表。");
-      if (index >= 0) coupons[index] = coupon;
-      else {
-        coupon.id = `CP${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6)}`;
-        coupon.createdAt = new Date().toISOString();
-        coupons.unshift(coupon);
-      }
-      this.write(coupons);
-      return coupon;
-    });
+      : this.http.post<ApiResponse<Coupon>>(this.baseUrl, input);
+    return request.pipe(map((response) => response.data));
   }
+
   remove(ids: string[]): Observable<void> {
-    return this.request(() =>
-      this.write(this.read().filter((item) => !ids.includes(item.id))),
-    );
+    // 单条删除直接把 ID 放在路径上。批量删除一次提交数组，避免循环发送多条请求。
+    const request =
+      ids.length === 1
+        ? this.http.delete<ApiResponse<null>>(
+            this.baseUrl + "/" + encodeURIComponent(ids[0]),
+          )
+        : this.http.post<ApiResponse<null>>(this.baseUrl + "/batch-delete", {
+            ids,
+          });
+    return request.pipe(map(() => undefined));
   }
-  setEnabled(id: string, enabled: boolean): Observable<void> {
-    return this.request(() => {
-      const coupons = this.read();
-      const item = coupons.find((coupon) => coupon.id === id);
-      if (!item) throw new Error("优惠券不存在，请刷新列表。");
-      item.enabled = enabled;
-      this.write(coupons);
-    });
+
+  setEnabled(id: string, enabled: boolean): Observable<Coupon> {
+    // 只修改开关，用 PATCH 避免覆盖其他字段。
+    return this.http
+      .patch<
+        ApiResponse<Coupon>
+      >(this.baseUrl + "/" + encodeURIComponent(id) + "/status", { enabled })
+      .pipe(map((response) => response.data));
+  }
+
+  exportRows(filter: CouponFilter): Observable<Coupon[]> {
+    // 导出的是全部筛选结果，所以这里只传条件，不传 page 和 pageSize。
+    return this.http
+      .get<ApiResponse<Coupon[]>>(this.baseUrl + "/export", {
+        params: { ...filter },
+      })
+      .pipe(map((response) => response.data));
   }
 }

@@ -1,0 +1,6 @@
+[
+  { "id": "winter", "name": "冬のセール" },
+  { "id": "welcome", "name": "初回購入特典" },
+  { "id": "member", "name": "会員感謝ウィーク" },
+  { "id": "daily", "name": "通常キャンペーン" }
+]

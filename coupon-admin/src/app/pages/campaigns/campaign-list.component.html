@@ -1,0 +1,178 @@
+<div class="ops">
+  <header class="heading">
+    <div>
+      <h1>キャンペーン管理</h1>
+      <p>
+        期間や配布経路、対象クーポンを設定し、予算の利用状況を確認できます。
+      </p>
+    </div>
+    <a mat-flat-button color="primary" routerLink="/campaigns/new"
+      ><app-icon name="plus"></app-icon>新規作成</a
+    >
+  </header>
+  <div class="loading" *ngIf="loading">
+    <mat-progress-bar
+      mode="indeterminate"
+      aria-label="キャンペーンを読み込み中"
+    ></mat-progress-bar>
+  </div>
+  <div *ngIf="error" class="panel empty" role="alert">
+    {{ error }}<button mat-button (click)="load()">再試行</button>
+  </div>
+  <ng-container *ngIf="!loading && !error">
+    <section class="metrics" aria-label="キャンペーン全体の概要">
+      <div class="metric">
+        <span><app-icon name="megaphone"></app-icon>キャンペーン数</span
+        ><b>{{ all.length | number }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="calendar"></app-icon>実施中</span
+        ><b>{{ activeCount | number }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="wallet"></app-icon>総予算（円）</span
+        ><b>{{ budget | number: "1.0-0" }}</b>
+      </div>
+      <div class="metric">
+        <span><app-icon name="trend"></app-icon>使用額（円）</span
+        ><b>{{ spent | number: "1.0-0" }}</b>
+      </div>
+    </section>
+    <section class="panel flush">
+      <div class="tabs" role="group" aria-label="キャンペーンのステータス">
+        <button
+          *ngFor="let tab of tabs"
+          [attr.aria-pressed]="state === tab.key"
+          (click)="state = tab.key; search()"
+        >
+          {{ tab.title }} <span>{{ count(tab.key) }}</span>
+        </button>
+      </div>
+      <form class="filter pad" (ngSubmit)="search()">
+        <label class="search"
+          ><app-icon name="search"></app-icon
+          ><input
+            name="keyword"
+            type="search"
+            [(ngModel)]="keyword"
+            placeholder="キャンペーン名またはIDで検索"
+            aria-label="キャンペーン名またはIDで検索"
+        /></label>
+        <select name="scope" [(ngModel)]="scope" aria-label="対象者">
+          <option value="">すべての対象者</option>
+          <option *ngFor="let s of scopes | keyvalue" [value]="s.key">
+            {{ s.value }}
+          </option>
+        </select>
+        <select name="channel" [(ngModel)]="channel" aria-label="配布経路">
+          <option value="">すべての経路</option>
+          <option>クーポンセンター</option>
+          <option>サポート発行</option>
+        </select>
+        <div class="actions">
+          <button mat-flat-button color="primary" type="submit">検索</button
+          ><button mat-stroked-button type="button" (click)="reset()">
+            リセット
+          </button>
+        </div>
+        <small class="total">全 {{ filtered.length }} 件</small>
+      </form>
+      <div class="scroll" *ngIf="filtered.length; else empty">
+        <table class="data" aria-label="キャンペーン一覧">
+          <thead>
+            <tr>
+              <th>キャンペーン名 / ID</th>
+              <th>実施期間</th>
+              <th>対象者 / 経路</th>
+              <th>対象クーポン</th>
+              <th>予算消化額（円）</th>
+              <th>ステータス</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="
+                let item of filtered | slice: page * size : (page + 1) * size;
+                let i = index
+              "
+            >
+              <td>
+                <div class="identity">
+                  <span class="symbol" [attr.data-tone]="i % 4"
+                    ><app-icon [name]="icons[i % 4]"></app-icon
+                  ></span>
+                  <div>
+                    <a class="link" [routerLink]="['/campaigns', item.id]">{{
+                      item.name
+                    }}</a
+                    ><small>{{ item.id }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                {{ item.startDate | date: "yyyy/MM/dd"
+                }}<small>〜 {{ item.endDate | date: "yyyy/MM/dd" }}</small>
+              </td>
+              <td>
+                {{ scopes[item.scope]
+                }}<small>{{ item.channels.join(" · ") }}</small>
+              </td>
+              <td>
+                <a class="link" [routerLink]="['/campaigns', item.id]"
+                  >{{ item.couponIds.length }} 件</a
+                >
+              </td>
+              <td>
+                <div class="amount" [class.over]="item.spent >= item.budget">
+                  <strong>{{ item.spent | number: "1.0-0" }}</strong> /
+                  {{ item.budget | number: "1.0-0" }}
+                  <div
+                    class="track"
+                    [title]="
+                      (item.spent / item.budget | percent: '1.0-1') || ''
+                    "
+                  >
+                    <i [style.width.%]="(item.spent / item.budget) * 100"></i>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="pill" [ngClass]="item.status">{{
+                  labels[item.status]
+                }}</span>
+              </td>
+              <td>
+                <app-campaign-actions
+                  [item]="item"
+                  (changed)="load()"
+                  (removed)="load()"
+                ></app-campaign-actions>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #empty
+        ><div class="empty">
+          {{
+            all.length
+              ? "該当するキャンペーンがありません"
+              : "キャンペーンがありません"
+          }}
+          <button *ngIf="all.length" mat-button (click)="reset()">
+            絞り込みを解除
+          </button>
+        </div></ng-template
+      >
+      <mat-paginator
+        *ngIf="filtered.length"
+        aria-label="キャンペーンのページ切り替え"
+        [length]="filtered.length"
+        [pageIndex]="page"
+        [pageSize]="size"
+        [pageSizeOptions]="[8, 16, 32]"
+        (page)="page = $event.pageIndex; size = $event.pageSize"
+      ></mat-paginator></section
+  ></ng-container>
+</div>

@@ -1,0 +1,74 @@
+.filter > input {
+  flex: 1 1 145px;
+}
+.dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  max-width: 100%;
+}
+.dates input {
+  flex: 1;
+  width: 126px;
+}
+.tabs {
+  display: flex;
+  gap: 26px;
+  overflow: auto;
+  padding: 0 22px;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  border: 0;
+  white-space: nowrap;
+  color: var(--sub);
+  background: none;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+  padding: 10px 0 14px;
+  cursor: pointer;
+}
+.tabs button[aria-pressed="true"] {
+  color: var(--primary);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.tabs span {
+  font-size: 11px;
+  padding: 2px 6px;
+  background: var(--wash);
+  border-radius: 5px;
+  margin-left: 4px;
+}
+.id {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plain.danger {
+  color: #a04f41;
+}
+.data td:last-child,
+.data th:last-child {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  box-shadow: -5px 0 12px -9px #3f5239;
+}
+.data th:last-child {
+  background: #f7f9f5;
+}
+@media (max-width: 720px) {
+  .dates {
+    width: 100%;
+  }
+  .filter > input {
+    flex: 1 1 100%;
+  }
+  .data td:last-child,
+  .data th:last-child {
+    padding-inline: 10px;
+  }
+}

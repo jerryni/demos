@@ -1,0 +1,69 @@
+<div class="ops ops-dialog">
+  <h2 mat-dialog-title>発行済みクーポンの詳細</h2>
+  <mat-dialog-content>
+    <div class="bar">
+      <h2>{{ r.name }}</h2>
+      <span class="pill" [ngClass]="r.status">{{ states[r.status] }}</span>
+    </div>
+    <dl>
+      <dt>ユーザー</dt>
+      <dd>{{ r.userId }} · {{ r.phone }}</dd>
+      <dt>発行ID</dt>
+      <dd>{{ r.id }}</dd>
+      <dt>取得経路</dt>
+      <dd>{{ r.source }}</dd>
+      <dt>取得日時</dt>
+      <dd>{{ r.claimedAt | date: "yyyy/MM/dd HH:mm:ss" }}</dd>
+      <dt>有効期限</dt>
+      <dd>{{ r.expires | date: "yyyy/MM/dd" }}</dd>
+      <ng-container *ngIf="r.replacementId"
+        ><dt>再発行済み</dt>
+        <dd>{{ r.replacementId }}</dd></ng-container
+      >
+      <ng-container *ngIf="r.order as o"
+        ><dt>注文情報</dt>
+        <dd>{{ o.id }}</dd>
+        <dt>注文金額</dt>
+        <dd>
+          ¥{{ o.gross | number: "1.0-0" }} · 割引額 ¥{{
+            o.saving | number: "1.0-0"
+          }}
+        </dd>
+        <dt>{{ r.usedAt ? "支払額" : "お支払い予定額" }}</dt>
+        <dd>¥{{ o.paid | number: "1.0-0" }}</dd>
+        <dt>注文日時</dt>
+        <dd>{{ o.createdAt | date: "yyyy/MM/dd HH:mm:ss" }}</dd>
+        <dt>利用日時</dt>
+        <dd>
+          {{ r.usedAt ? (r.usedAt | date: "yyyy/MM/dd HH:mm:ss") : "未使用" }}
+        </dd></ng-container
+      >
+    </dl>
+    <h3 style="margin: 20px 0 8px">操作履歴</h3>
+    <p *ngFor="let entry of r.logs">
+      {{ entry.at | date: "MM/dd HH:mm" }} · {{ entry.operator }} ·
+      {{ entry.action }} {{ entry.reason }}
+    </p>
+    <p *ngIf="!r.logs?.length">デモデータ · {{ r.source }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>閉じる</button>
+    <ng-container [ngSwitch]="r.status">
+      <button
+        *ngSwitchCase="'unused'"
+        mat-flat-button
+        color="primary"
+        mat-dialog-close="lock"
+      >
+        注文をシミュレート
+      </button>
+      <ng-container *ngSwitchCase="'locked'"
+        ><button mat-stroked-button mat-dialog-close="cancel">
+          注文をキャンセル</button
+        ><button mat-flat-button color="primary" mat-dialog-close="pay">
+          決済をシミュレート
+        </button></ng-container
+      >
+    </ng-container>
+  </mat-dialog-actions>
+</div>

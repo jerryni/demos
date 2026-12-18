@@ -1,0 +1,54 @@
+.back {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-size: 12px;
+}
+.info {
+  display: grid;
+  grid-template-columns: minmax(235px, 30%) 1fr;
+  align-items: center;
+  gap: 34px;
+}
+.ticket {
+  background: #f1f6ec;
+  border-radius: 9px;
+  color: var(--primary);
+  display: grid;
+  justify-items: center;
+  padding: 18px;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+}
+.ticket strong {
+  font-size: 30px;
+}
+.ticket small {
+  margin-top: 10px;
+  border-top: 1px dashed #adc2a0;
+  padding-top: 12px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+}
+.ticket:before,
+.ticket:after {
+  content: "";
+  position: absolute;
+  bottom: 41px;
+  background: white;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  left: -10px;
+}
+.ticket:after {
+  left: auto;
+  right: -10px;
+}
+@media (max-width: 720px) {
+  .info {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}

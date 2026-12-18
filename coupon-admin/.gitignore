@@ -3,3 +3,14 @@
 /.angular
 /out-tsc
 *.log
+
+# Express 首次启动时创建的本地数据，不提交个人会话和调试时改过的优惠券。
+/mock/data/coupons.json
+/mock/data/sessions.json
+/mock/data/*.tmp
+/mock/data/user-coupons.json
+/mock/data/coupon-center.json
+/mock/data/campaign-config.json
+
+# 日文版独立的日元演示数据，避免读取旧版中的人民币金额与折扣。
+/mock/data/ja-JP/

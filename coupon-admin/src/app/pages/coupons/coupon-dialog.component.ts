@@ -6,13 +6,15 @@ import {
   Validators,
 } from "@angular/forms";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { finalize } from "rxjs";
+import { finalize, tap } from "rxjs";
 import {
   Coupon,
+  CouponInput,
   CouponType,
   relativeDate,
   TYPE_LABELS,
 } from "../../core/coupon.model";
+import { OperationsService } from "../../core/operations.service";
 import { CouponService } from "../../core/coupon.service";
 function businessRules(control: AbstractControl): ValidationErrors | null {
   const v = control.value;
@@ -29,10 +31,22 @@ function businessRules(control: AbstractControl): ValidationErrors | null {
 })
 export class CouponDialogComponent {
   readonly types = TYPE_LABELS;
+  // async 管道负责订阅活动列表，关闭弹窗后自动取消订阅。
+  campaigns$ = this.operations.campaigns().pipe(
+    tap((items) => {
+      // 没有默认活动时允许暂不关联，服务端会禁止未关联的券发放。
+      const selected = this.form.controls.campaignId;
+      if (!items.some((item) => item.id === selected.value))
+        selected.setValue("");
+    }),
+  );
   saving = false;
   error = "";
   form = this.fb.nonNullable.group(
     {
+      campaignId: [
+        this.data.coupon?.campaignId ?? this.data.campaignId ?? "daily",
+      ],
       name: [
         this.data.coupon?.name || "",
         [
@@ -49,16 +63,23 @@ export class CouponDialogComponent {
         this.data.coupon?.type || ("cash" as CouponType),
         Validators.required,
       ],
-      value: [this.data.coupon?.value ?? 20],
+      value: [this.data.coupon?.value ?? 200],
       minimum: [
-        this.data.coupon?.minimum ?? 99,
-        [Validators.required, Validators.min(0), Validators.max(999999)],
+        this.data.coupon?.minimum ?? 990,
+        [
+          Validators.required,
+          Validators.min(0),
+          Validators.max(999999),
+          Validators.pattern(/^\d+$/),
+        ],
       ],
       total: [
         this.data.coupon?.total ?? 1000,
         [
           Validators.required,
-          Validators.min(Math.max(1, this.data.coupon?.claimed || 0)),
+          Validators.min(
+            Math.max(1, this.data.copy ? 0 : this.data.coupon?.claimed || 0),
+          ),
           Validators.max(10000000),
           Validators.pattern(/^\d+$/),
         ],
@@ -82,11 +103,26 @@ export class CouponDialogComponent {
   constructor(
     private fb: FormBuilder,
     @Inject(MAT_DIALOG_DATA)
-    public data: { coupon?: Coupon; readonly?: boolean },
+    public data: {
+      campaignId?: string;
+      coupon?: Coupon;
+      copy?: boolean;
+      readonly?: boolean;
+    },
+    private operations: OperationsService,
     private api: CouponService,
     private ref: MatDialogRef<CouponDialogComponent>,
   ) {
     this.updateType();
+    if (data.copy) {
+      // 复制时复用现有表单字段，清空唯一优惠码和历史领取量约束。
+      this.form.patchValue({
+        name: this.form.controls.name.value.slice(0, 25) + "（コピー）",
+        code: "",
+        startDate: relativeDate(0),
+        endDate: relativeDate(30),
+      });
+    }
     if (data.readonly) this.form.disable();
   }
   updateType(): void {
@@ -96,8 +132,10 @@ export class CouponDialogComponent {
         ? []
         : [
             Validators.required,
-            Validators.min(type.value === "discount" ? 0.1 : 0.01),
-            Validators.max(type.value === "discount" ? 9.9 : 999999),
+            // 日元和减免百分比均按整数输入。15 表示减免 15%，即顾客支付原价的 85%。
+            Validators.min(1),
+            Validators.pattern(/^\d+$/),
+            Validators.max(type.value === "discount" ? 99 : 999999),
           ],
     );
     value.updateValueAndValidity();
@@ -105,9 +143,9 @@ export class CouponDialogComponent {
   typeChanged(): void {
     this.form.controls.value.setValue(
       this.form.controls.type.value === "discount"
-        ? 8.5
+        ? 15
         : this.form.controls.type.value === "cash"
-          ? 20
+          ? 200
           : 0,
     );
     this.updateType();
@@ -120,16 +158,14 @@ export class CouponDialogComponent {
     this.saving = true;
     this.ref.disableClose = true;
     const raw = this.form.getRawValue();
-    const coupon: Coupon = {
+    // 表单只提交用户能编辑的字段，避免把页面缓存的领取量、核销量写回服务器。
+    // 编辑时把 ID 单独交给 Service 拼入 URL，新建时没有 ID，由 Express 分配。
+    const coupon: CouponInput = {
       ...raw,
       value: raw.type === "shipping" ? 0 : raw.value,
-      id: this.data.coupon?.id || "",
-      claimed: this.data.coupon?.claimed || 0,
-      used: this.data.coupon?.used || 0,
-      createdAt: this.data.coupon?.createdAt || "",
     };
     this.api
-      .save(coupon)
+      .save(coupon, this.data.copy ? undefined : this.data.coupon?.id)
       .pipe(
         finalize(() => {
           this.saving = false;
@@ -137,7 +173,7 @@ export class CouponDialogComponent {
         }),
       )
       .subscribe({
-        next: () => this.ref.close(true),
+        next: (saved) => this.ref.close(saved),
         error: (error: Error) => (this.error = error.message),
       });
   }

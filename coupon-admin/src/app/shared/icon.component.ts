@@ -1,5 +1,6 @@
 import { Component, Input } from "@angular/core";
 const paths: Record<string, string> = {
+  megaphone: "M3 9h5l12-5v16L8 15H3z M8 9v6 M5 15l2 6h4l-2-6 M22 10v4",
   ticket: "M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4V5Z M15 5v2m0 3v4m0 3v2",
   grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   chart: "M4 3v17h17 M8 15v-4 M13 15V7 M18 15V4",

@@ -1,0 +1,60 @@
+<div class="actions" [class.compact]="!detail">
+  <a *ngIf="!detail" class="link" [routerLink]="['/campaigns', item.id, 'edit']"
+    >編集</a
+  >
+  <a
+    *ngIf="detail"
+    mat-stroked-button
+    [routerLink]="['/campaigns', item.id, 'edit']"
+    ><app-icon name="edit"></app-icon>設定を編集</a
+  >
+  <button
+    *ngIf="canToggle"
+    type="button"
+    mat-button
+    [class.stop]="online"
+    color="primary"
+    [disabled]="busy"
+    (click)="toggle()"
+  >
+    {{ online ? "停止" : "公開" }}
+  </button>
+  <button
+    class="more"
+    mat-icon-button
+    [matMenuTriggerFor]="options"
+    [disabled]="busy"
+    [attr.aria-label]="item.name + 'その他の操作'"
+  >
+    <app-icon name="more"></app-icon>
+  </button>
+  <mat-menu #options="matMenu">
+    <a *ngIf="!detail" mat-menu-item [routerLink]="['/campaigns', item.id]"
+      ><app-icon name="eye"></app-icon>キャンペーン詳細</a
+    >
+    <a
+      mat-menu-item
+      routerLink="/campaigns/new"
+      [queryParams]="{ copy: item.id }"
+      ><app-icon name="copy"></app-icon>複製</a
+    >
+    <a
+      *ngIf="!detail"
+      mat-menu-item
+      routerLink="/analytics"
+      [queryParams]="analysisParams"
+      ><app-icon name="chart"></app-icon>キャンペーン分析</a
+    >
+    <button mat-menu-item class="delete-menu" (click)="remove()">
+      <app-icon name="trash"></app-icon>削除
+    </button>
+  </mat-menu>
+  <a
+    *ngIf="detail"
+    mat-flat-button
+    color="primary"
+    routerLink="/analytics"
+    [queryParams]="analysisParams"
+    ><app-icon name="chart"></app-icon>キャンペーン分析</a
+  >
+</div>

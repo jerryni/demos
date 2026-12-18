@@ -1,0 +1,184 @@
+<div class="ops">
+  <div class="heading" *ngIf="!couponId">
+    <div>
+      <h1>発行履歴</h1>
+      <p>クーポンの取得・利用履歴を確認し、手動発行や再発行を行います。</p>
+    </div>
+    <div class="actions">
+      <button
+        mat-stroked-button
+        (click)="export()"
+        [disabled]="!data?.total || loading || exporting || !!error"
+      >
+        <app-icon name="download"></app-icon>CSV出力</button
+      ><button mat-flat-button color="primary" (click)="action('issue')">
+        <app-icon name="plus"></app-icon>手動発行
+      </button>
+    </div>
+  </div>
+  <section [class.panel]="!couponId" class="flush">
+    <form class="pad filter" (ngSubmit)="search()">
+      <input
+        name="user"
+        [(ngModel)]="form.user"
+        placeholder="ユーザーID / 電話番号"
+        aria-label="ユーザーIDまたは電話番号"
+      />
+      <input
+        name="coupon"
+        [(ngModel)]="form.coupon"
+        placeholder="クーポン名 / ID / 注文番号"
+        aria-label="クーポンまたは注文"
+      />
+      <select name="source" [(ngModel)]="form.source" aria-label="取得経路">
+        <option value="">すべての経路</option>
+        <option *ngFor="let source of channels">{{ source }}</option>
+      </select>
+      <div class="dates" title="取得期間">
+        <input
+          type="date"
+          name="start"
+          [(ngModel)]="form.start"
+          aria-label="取得日（開始）"
+          title="取得日（開始）"
+        /><span>〜</span
+        ><input
+          type="date"
+          name="end"
+          [(ngModel)]="form.end"
+          aria-label="取得日（終了）"
+          title="取得日（終了）"
+        />
+      </div>
+      <div class="actions">
+        <button type="submit" mat-flat-button color="primary">検索</button
+        ><button type="button" mat-stroked-button (click)="reset()">
+          リセット
+        </button>
+      </div>
+      <button
+        *ngIf="couponId"
+        type="button"
+        mat-stroked-button
+        (click)="export()"
+        [disabled]="!data?.total || loading || exporting || !!error"
+      >
+        CSV出力
+      </button>
+    </form>
+    <div
+      class="tabs"
+      *ngIf="!usedOnly"
+      role="group"
+      aria-label="発行済みクーポンのステータス"
+    >
+      <button [attr.aria-pressed]="!status" (click)="status = ''; load()">
+        すべて <span>{{ data?.counts?.["all"] | number }}</span>
+      </button>
+      <button
+        *ngFor="let key of statuses"
+        [attr.aria-pressed]="status === key"
+        (click)="status = key; load()"
+      >
+        {{ states[key] }} <span>{{ data?.counts?.[key] | number }}</span>
+      </button>
+    </div>
+    <div class="loading" *ngIf="loading">
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    </div>
+    <div class="empty" role="alert" *ngIf="error">
+      {{ error }} <button mat-button (click)="load()">再試行</button>
+    </div>
+    <ng-container *ngIf="!loading && !error && data as d">
+      <div class="scroll" *ngIf="d.total">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>ユーザー / 電話番号</th>
+              <th>クーポン / 発行ID</th>
+              <th>取得経路</th>
+              <th>取得日時</th>
+              <th>{{ usedOnly ? "利用日時" : "有効期限" }}</th>
+              <th *ngIf="usedOnly">割引額 / 支払額</th>
+              <th>ステータス</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of d.list">
+              <td>
+                <b>{{ r.userId }}</b
+                ><small>{{ r.phone }}</small>
+              </td>
+              <td>
+                <a
+                  *ngIf="!couponId"
+                  class="link"
+                  [routerLink]="['/coupons', r.couponId]"
+                  >{{ r.name }}</a
+                ><b *ngIf="couponId">{{ r.name }}</b
+                ><small class="id" [title]="r.id">{{ r.id }}</small>
+              </td>
+              <td>{{ r.source }}</td>
+              <td>
+                {{ r.claimedAt | date: "yyyy/MM/dd"
+                }}<small>{{ r.claimedAt | date: "HH:mm:ss" }}</small>
+              </td>
+              <td>
+                {{
+                  usedOnly
+                    ? (r.usedAt | date: "yyyy/MM/dd HH:mm")
+                    : (r.expires | date: "yyyy/MM/dd")
+                }}
+              </td>
+              <td *ngIf="usedOnly">
+                ¥{{ r.order?.saving | number }} / ¥{{ r.order?.paid | number }}
+              </td>
+              <td>
+                <span class="pill" [ngClass]="r.status">{{
+                  states[r.status]
+                }}</span
+                ><small *ngIf="r.replacementId">再発行済み</small>
+              </td>
+              <td>
+                <button class="plain" (click)="detail(r)">
+                  {{ r.order ? "詳細・注文" : "詳細" }}
+                </button>
+                <button
+                  class="plain danger"
+                  *ngIf="r.status === 'unused'"
+                  (click)="action('void', r)"
+                >
+                  無効化
+                </button>
+                <button
+                  class="plain"
+                  *ngIf="
+                    (r.status === 'expired' || r.status === 'void') &&
+                    !r.replacementId
+                  "
+                  (click)="action('reissue', r)"
+                >
+                  再発行
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="empty" *ngIf="!d.total">
+        該当する履歴がありません
+        <button mat-button (click)="reset()">絞り込みを解除</button>
+      </div>
+      <mat-paginator
+        *ngIf="d.total"
+        [length]="d.total"
+        [pageIndex]="d.page - 1"
+        [pageSize]="size"
+        [pageSizeOptions]="[10, 20, 50]"
+        (page)="size = $event.pageSize; load($event.pageIndex + 1)"
+        aria-label="発行履歴のページ切り替え"
+      ></mat-paginator>
+    </ng-container>
+  </section>
+</div>

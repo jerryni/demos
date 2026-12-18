@@ -1,0 +1,84 @@
+<div class="phone">
+  <div class="screen">
+    <div class="title">
+      <span aria-hidden="true">‹</span><b>{{ config.title }}</b
+      ><span aria-hidden="true">···</span>
+    </div>
+    <div class="banner" [class.image]="config.banner">
+      <img
+        *ngIf="config.banner"
+        [src]="config.banner"
+        alt="クーポンセンターのバナー"
+      />
+      <div class="art" *ngIf="!config.banner" aria-hidden="true">
+        <i>¥</i><i>%</i>
+      </div>
+      <div class="copy">
+        <small>コアラ限定</small><strong>{{ config.subtitle }}</strong>
+      </div>
+    </div>
+    <nav aria-label="カテゴリのプレビュー">
+      <button
+        *ngFor="let name of ['すべて'].concat(config.categories)"
+        [attr.aria-pressed]="category === name"
+        (click)="category = name"
+      >
+        {{ name }}
+      </button>
+    </nav>
+    <div class="offers">
+      <ng-container *ngFor="let item of visible">
+        <article *ngIf="coupons.get(item.couponId) as coupon">
+          <div class="amount">
+            <span
+              [class.long]="coupon.type === 'cash' && coupon.value >= 10000"
+              >{{ value(coupon) }}</span
+            ><small>{{
+              coupon.minimum ? (coupon.minimum | number) + "円以上" : "条件なし"
+            }}</small>
+          </div>
+          <div class="info">
+            <b>{{ coupon.name }}</b
+            ><small>お一人様{{ item.limit }}枚まで</small
+            ><small>期限 {{ coupon.endDate | date: "yyyy/MM/dd" }}</small>
+          </div>
+          <button
+            [disabled]="
+              !live || busy || limited(item) || coupon.claimed >= coupon.total
+            "
+            (click)="claim.emit({ userId: who.id, couponId: coupon.id })"
+            [attr.aria-label]="
+              (limited(item) ? '取得済み' : '取得する') + coupon.name
+            "
+          >
+            {{
+              limited(item)
+                ? "取得済み"
+                : coupon.claimed >= coupon.total
+                  ? "配布終了"
+                  : "取得する"
+            }}
+          </button>
+        </article>
+      </ng-container>
+      <div class="empty" *ngIf="!visible.length">
+        このカテゴリに取得できるクーポンはありません
+      </div>
+    </div>
+  </div>
+</div>
+<div class="persona">
+  <span>デモユーザー</span
+  ><select [(ngModel)]="who" aria-label="デモユーザー">
+    <option *ngFor="let user of people" [ngValue]="user">
+      {{ user.label }} · {{ user.id }}
+    </option>
+  </select>
+</div>
+<p>
+  {{
+    live
+      ? "取得すると、デモユーザーの発行履歴に記録されます。"
+      : "下書きのプレビューです。「公開中」に切り替えると取得を試せます。"
+  }}
+</p>

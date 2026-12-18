@@ -1,20 +1,22 @@
 <div class="editor-header">
   <div>
-    <span class="eyebrow">MAKE SOMETHING GOOD</span>
+    <span class="eyebrow">クーポン設定</span>
     <h2 mat-dialog-title>
       {{
         data.readonly
-          ? "优惠券详情"
-          : data.coupon
-            ? "编辑优惠券"
-            : "创建一份新优惠"
+          ? "クーポン詳細"
+          : data.copy
+            ? "複製"
+            : data.coupon
+              ? "クーポンを編集"
+              : "クーポンを作成"
       }}
     </h2>
     <p>
       {{
         data.readonly
-          ? "查看优惠信息与使用规则。"
-          : "设置一份恰到好处的心意，让顾客再次心动。"
+          ? "クーポンの内容と利用条件を確認できます。"
+          : "割引内容や対象キャンペーン、有効期間を設定します。"
       }}
     </p>
   </div>
@@ -22,7 +24,7 @@
     mat-icon-button
     [mat-dialog-close]="false"
     [disabled]="saving"
-    aria-label="关闭弹窗"
+    aria-label="ダイアログを閉じる"
   >
     <app-icon name="close"></app-icon>
   </button>
@@ -30,116 +32,133 @@
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
     <div class="two-cols">
-      <mat-form-field appearance="outline"
-        ><mat-label>优惠券名称</mat-label
+      <mat-form-field subscriptSizing="dynamic" appearance="outline"
+        ><mat-label>クーポン名</mat-label
         ><input
           matInput
           formControlName="name"
-          placeholder="例如：新朋友见面礼"
+          placeholder="例：初回限定クーポン"
           maxlength="30"
-        /><mat-error>请填写名称（最多 30 字）</mat-error></mat-form-field
-      ><mat-form-field appearance="outline"
-        ><mat-label>优惠码</mat-label
+        /><mat-error>30文字以内で入力してください</mat-error></mat-form-field
+      ><mat-form-field subscriptSizing="dynamic" appearance="outline"
+        ><mat-label>クーポンコード</mat-label
         ><input
           matInput
           formControlName="code"
-          placeholder="例如：WELCOME20"
+          placeholder="例：WELCOME20"
           maxlength="24"
           class="code-input"
-        /><mat-error
-          >3–24 位字母、数字、下划线或短横线</mat-error
-        ></mat-form-field
+        /><mat-error>半角英数字・_・- で3〜24文字</mat-error></mat-form-field
       >
     </div>
     <div class="two-cols">
-      <mat-form-field appearance="outline"
-        ><mat-label>优惠券类型</mat-label
+      <mat-form-field subscriptSizing="dynamic" appearance="outline"
+        ><mat-label>クーポンの種類</mat-label
         ><mat-select formControlName="type" (selectionChange)="typeChanged()"
-          ><mat-option value="cash">满减券</mat-option
-          ><mat-option value="discount">折扣券</mat-option
-          ><mat-option value="shipping">包邮券</mat-option></mat-select
+          ><mat-option value="cash">定額割引</mat-option
+          ><mat-option value="discount">定率割引</mat-option
+          ><mat-option value="shipping">送料無料</mat-option></mat-select
         ></mat-form-field
       ><mat-form-field
+        subscriptSizing="dynamic"
         appearance="outline"
         *ngIf="form.controls.type.value !== 'shipping'"
         ><mat-label>{{
           form.controls.type.value === "discount"
-            ? "折扣（折）"
-            : "优惠金额（元）"
+            ? "割引率（%）"
+            : "割引額（円）"
         }}</mat-label
         ><input
           matInput
           type="number"
           formControlName="value"
-          step="0.1"
+          step="1"
         /><mat-error>{{
           form.controls.type.value === "discount"
-            ? "请输入 0.1–9.9 折"
-            : "请输入大于 0 的金额"
+            ? "1〜99の整数で入力してください"
+            : "1〜999,999円の整数で入力してください"
         }}</mat-error></mat-form-field
       >
       <div
         class="shipping-info"
         *ngIf="form.controls.type.value === 'shipping'"
       >
-        <app-icon name="truck"></app-icon> 为顾客免除订单运费
+        <app-icon name="truck"></app-icon> 送料が無料になります
       </div>
     </div>
     <div class="two-cols">
-      <mat-form-field appearance="outline"
-        ><mat-label>使用门槛（元）</mat-label
+      <mat-form-field subscriptSizing="dynamic" appearance="outline"
+        ><mat-label>最低購入金額（円）</mat-label
         ><input
           matInput
           type="number"
           formControlName="minimum"
           min="0"
-        /><mat-hint>填写 0 表示无门槛</mat-hint
-        ><mat-error>请输入 0–999999 的金额</mat-error></mat-form-field
-      ><mat-form-field appearance="outline"
-        ><mat-label>发行总量（张）</mat-label
+        /><mat-hint>0円で金額条件なし</mat-hint
+        ><mat-error
+          >0〜999,999円の整数で入力してください</mat-error
+        ></mat-form-field
+      ><mat-form-field subscriptSizing="dynamic" appearance="outline"
+        ><mat-label>発行上限（枚）</mat-label
         ><input
           matInput
           type="number"
           formControlName="total"
           min="1"
           step="1"
-        /><mat-hint *ngIf="data.coupon"
-          >已领取 {{ data.coupon.claimed }} 张</mat-hint
+        /><mat-hint *ngIf="data.coupon && !data.copy"
+          >取得済み {{ data.coupon.claimed }} 枚</mat-hint
         ><mat-error
-          >请输入不小于已领取量的正整数（最多一千万）</mat-error
+          >取得済み枚数以上の整数（最大1,000万枚）</mat-error
         ></mat-form-field
       >
     </div>
+    <mat-form-field subscriptSizing="dynamic" appearance="outline"
+      ><mat-label>キャンペーン</mat-label
+      ><mat-select formControlName="campaignId"
+        ><mat-option value="">未設定（新規発行を停止）</mat-option
+        ><mat-option
+          *ngFor="let camp of campaigns$ | async"
+          [value]="camp.id"
+          >{{ camp.name }}</mat-option
+        ></mat-select
+      ><mat-hint
+        >実施中のみ発行できます。変更は次回の発行分から適用されます。</mat-hint
+      ></mat-form-field
+    >
     <div class="two-cols date-fields">
-      <mat-form-field appearance="outline"
-        ><mat-label>开始日期</mat-label
+      <mat-form-field subscriptSizing="dynamic" appearance="outline"
+        ><mat-label>開始日</mat-label
         ><input matInput type="date" formControlName="startDate" /><mat-error
-          >请选择开始日期</mat-error
+          >開始日を選択してください</mat-error
         ></mat-form-field
-      ><mat-form-field appearance="outline"
-        ><mat-label>结束日期</mat-label
+      ><mat-form-field subscriptSizing="dynamic" appearance="outline"
+        ><mat-label>終了日</mat-label
         ><input
           matInput
           type="date"
           formControlName="endDate"
           [min]="form.controls.startDate.value"
-        /><mat-error>请选择结束日期</mat-error></mat-form-field
+        /><mat-error>終了日を選択してください</mat-error></mat-form-field
       >
     </div>
     <p class="form-error" *ngIf="form.hasError('dateOrder')">
-      结束日期不能早于开始日期。
+      終了日は開始日以降にしてください。
     </p>
     <p class="form-error" *ngIf="form.hasError('threshold')">
-      满减门槛不能小于优惠金额，无门槛可填写 0。
+      最低購入金額は割引額以上にしてください。条件を設定しない場合は0を入力してください。
     </p>
-    <mat-form-field appearance="outline" class="full-width"
-      ><mat-label>使用说明</mat-label
+    <mat-form-field
+      subscriptSizing="dynamic"
+      appearance="outline"
+      class="full-width"
+      ><mat-label>利用条件</mat-label
       ><textarea
         matInput
         formControlName="description"
         rows="3"
         maxlength="200"
-        placeholder="告诉顾客这张优惠券可以如何使用…"
+        placeholder="対象商品や併用条件などを入力してください"
       ></textarea
       ><mat-hint align="end"
         >{{ form.controls.description.value.length }}/200</mat-hint
@@ -147,13 +166,13 @@
     >
     <div class="enable-row">
       <div>
-        <strong>启用优惠券</strong>
-        <p>开启后，根据有效期自动展示对应状态</p>
+        <strong>クーポンを有効にする</strong>
+        <p>有効期間に応じてステータスが切り替わります</p>
       </div>
       <mat-slide-toggle
         formControlName="enabled"
         color="primary"
-        aria-label="启用优惠券"
+        aria-label="クーポンを有効にする"
       ></mat-slide-toggle>
     </div>
     <p *ngIf="error" class="form-error" role="alert">
@@ -166,7 +185,7 @@
       mat-dialog-close
       [disabled]="saving"
     >
-      {{ data.readonly ? "关闭" : "取消" }}</button
+      {{ data.readonly ? "閉じる" : "キャンセル" }}</button
     ><button
       *ngIf="!data.readonly"
       mat-flat-button
@@ -174,7 +193,13 @@
       type="submit"
       [disabled]="saving"
     >
-      {{ saving ? "正在保存…" : data.coupon ? "保存修改" : "创建优惠券" }}
+      {{
+        saving
+          ? "保存中…"
+          : data.coupon && !data.copy
+            ? "変更を保存"
+            : "クーポンを作成"
+      }}
     </button></mat-dialog-actions
   >
 </form>

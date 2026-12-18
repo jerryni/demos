@@ -1,0 +1,219 @@
+<div class="ops">
+  <a class="link back" [routerLink]="cancelLink"
+    >← {{ current ? "キャンペーン詳細" : "キャンペーン一覧" }}へ</a
+  >
+  <div class="heading">
+    <div>
+      <h1>{{ title }}</h1>
+      <p>
+        {{
+          copyId
+            ? "配布条件をコピーし、期間をリセットしました。元のクーポンと実績は引き継ぎません。"
+            : "配布条件と対象クーポンを設定します。保存後にクーポンを作成することもできます。"
+        }}
+      </p>
+    </div>
+  </div>
+  <div *ngIf="loading" class="loading">
+    <mat-progress-bar
+      mode="indeterminate"
+      aria-label="設定を読み込み中"
+    ></mat-progress-bar>
+  </div>
+  <div class="panel empty" role="alert" *ngIf="loadError">
+    {{ loadError }}<button mat-button (click)="load()">再試行</button>
+  </div>
+  <form
+    *ngIf="!loading && !loadError"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    class="columns"
+  >
+    <div class="main">
+      <section class="panel">
+        <div class="bar">
+          <h2>基本情報</h2>
+          <small>開始日・終了日を含みます</small>
+        </div>
+        <div class="fields">
+          <label class="full"
+            >キャンペーン名<input
+              formControlName="name"
+              maxlength="40"
+              placeholder="例：春のコスメフェア"
+              aria-label="キャンペーン名"
+              required
+            /><span class="validation" *ngIf="f.name.touched && f.name.invalid"
+              >キャンペーン名を入力してください</span
+            ></label
+          >
+          <label
+            >開始日<input type="date" formControlName="startDate" required
+          /></label>
+          <label
+            >終了日<input
+              type="date"
+              formControlName="endDate"
+              [min]="f.startDate.value"
+              required
+          /></label>
+          <label
+            >対象者<select formControlName="scope">
+              <option *ngFor="let item of scopes | keyvalue" [value]="item.key">
+                {{ item.value }}
+              </option>
+            </select></label
+          >
+          <label
+            >予算（円）<input
+              type="number"
+              formControlName="budget"
+              min="1"
+              step="1"
+              max="100000000"
+              required
+          /></label>
+          <div class="full channel">
+            <span>配布経路</span>
+            <mat-checkbox color="primary" formControlName="center"
+              >クーポンセンター</mat-checkbox
+            >
+            <mat-checkbox color="primary" formControlName="service"
+              >サポート発行</mat-checkbox
+            >
+          </div>
+          <label class="full"
+            >説明（任意）<textarea
+              formControlName="description"
+              maxlength="300"
+              placeholder="配布条件や目的を入力"
+            ></textarea>
+          </label>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="bar">
+          <h2>対象クーポン</h2>
+          <div class="seg">
+            <button
+              type="button"
+              [attr.aria-pressed]="!onlySelected"
+              (click)="onlySelected = false"
+            >
+              すべて {{ coupons.length }}</button
+            ><button
+              type="button"
+              [attr.aria-pressed]="onlySelected"
+              (click)="onlySelected = true"
+            >
+              選択中 {{ selected.size }}
+            </button>
+          </div>
+        </div>
+        <p>
+          クーポンを紐付けられるキャンペーンは1つです。変更は次回の発行分から適用されます。
+        </p>
+        <input
+          class="search"
+          type="search"
+          [(ngModel)]="keyword"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="クーポン名、コード、IDで検索"
+          aria-label="対象クーポンを検索"
+          (keydown.enter)="$event.preventDefault()"
+        />
+        <div class="choices">
+          <label
+            class="choice"
+            *ngFor="let c of filtered"
+            [class.chosen]="selected.has(c.id)"
+          >
+            <input
+              type="checkbox"
+              [checked]="selected.has(c.id)"
+              (change)="select(c.id)"
+              [attr.aria-label]="'紐付け' + c.name"
+            />
+            <span class="meta"
+              ><strong>{{ c.name }}</strong
+              ><small
+                >{{ c.code }} · {{ value(c) }} · {{ status[c.status] }}</small
+              ></span
+            >
+            <small>{{ campaigns.get(c.campaignId)?.name || "未設定" }}</small>
+          </label>
+          <div class="empty" *ngIf="!filtered.length">
+            該当するクーポンがありません
+          </div>
+        </div>
+      </section>
+    </div>
+    <aside class="panel">
+      <div class="bar">
+        <h2>設定の確認</h2>
+        <app-icon name="megaphone"></app-icon>
+      </div>
+      <div class="summary">
+        <strong>{{ f.name.value.trim() || "名称未設定" }}</strong>
+        <p>
+          {{ (f.startDate.value | date: "yyyy/MM/dd") || "開始日" }} 〜
+          {{ (f.endDate.value | date: "yyyy/MM/dd") || "終了日" }}
+        </p>
+      </div>
+      <dl>
+        <dt>予算</dt>
+        <dd>¥{{ f.budget.value | number: "1.0-0" }}</dd>
+        <ng-container *ngIf="current"
+          ><dt>使用額</dt>
+          <dd>¥{{ current.spent | number: "1.0-0" }}</dd></ng-container
+        >
+        <dt>対象者</dt>
+        <dd>{{ scopes[f.scope.value] }}</dd>
+        <dt>配布経路</dt>
+        <dd>{{ channels.join("、") || "未選択" }}</dd>
+        <dt>対象クーポン</dt>
+        <dd>{{ selected.size }} 件</dd>
+      </dl>
+      <p class="notice" *ngIf="moved.length || detached.length">
+        保存すると {{ moved.length }} 件を移動し、
+        {{ detached.length }} 件の紐付けを解除します。
+      </p>
+      <p class="hint">
+        決済時の割引額が予算から差し引かれます。アプリで配布するには、クーポンセンターで掲載設定を公開してください。
+      </p>
+      <p class="form-error" role="alert" *ngIf="error">{{ error }}</p>
+      <div class="buttons">
+        <button
+          mat-flat-button
+          type="button"
+          color="primary"
+          [disabled]="saving"
+          *ngIf="current?.state !== 'online'"
+          (click)="save(true)"
+        >
+          保存して公開
+        </button>
+        <button
+          mat-flat-button
+          type="submit"
+          color="primary"
+          [disabled]="saving"
+          *ngIf="current?.state === 'online'"
+        >
+          変更を保存
+        </button>
+        <button
+          mat-stroked-button
+          type="submit"
+          [disabled]="saving"
+          *ngIf="current?.state !== 'online'"
+        >
+          {{ current?.state === "offline" ? "変更を保存" : "下書き保存" }}
+        </button>
+        <a mat-button [routerLink]="cancelLink" [disabled]="saving"
+          >キャンセル</a
+        >
+      </div>
+    </aside>
+  </form>
+</div>

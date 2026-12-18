@@ -15,68 +15,48 @@
  */
 
 // NgModule 是 Angular 提供的装饰器，用 @NgModule({...}) 为一个类声明模块配置。
-import { NgModule } from "@angular/core";
+import { NgModule, LOCALE_ID, DEFAULT_CURRENCY_CODE } from "@angular/core";
 
 // BrowserModule 提供在浏览器中运行应用所需的基础能力。
 // 它还导出了 CommonModule，让模板可以使用 *ngIf、*ngFor、date、number 等指令/管道。
 // BrowserModule 放在根模块中；以后拆分普通功能模块时，通常在功能模块中导入 CommonModule。
 import { BrowserModule } from "@angular/platform-browser";
 
+// HttpClientModule 提供发送 HTTP 请求的 HttpClient。
+// HTTP_INTERCEPTORS 是 Angular 查找拦截器时使用的标识，配合下面的 providers 生效。
+import { HttpClientModule, HTTP_INTERCEPTORS } from "@angular/common/http";
+import { ApiInterceptor } from "./core/http.interceptor";
+
 // 启用 Angular 动画支持。本项目的 Material 弹窗、菜单等组件会用到相关能力。
 import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 
-// 响应式表单模块：让模板识别 [formGroup]、formControlName 等表单指令。
-// 本项目用它将登录表单、筛选表单、优惠券编辑表单与 TypeScript 中的表单模型连接起来。
-// 输入值、必填校验、错误状态等，主要由各组件中的 FormGroup/FormControl 管理。
-import { ReactiveFormsModule } from "@angular/forms";
-
-// 路由模块：根据 URL 决定显示哪个页面，并提供 routerLink、router-outlet 等指令。
-import { RouterModule } from "@angular/router";
+// 这里只在根模块装配一次路由，业务路由由对应的懒加载模块管理。
+import { AppRoutingModule } from "./app-routing.module";
+import { LayoutComponent } from "./layout/layout.component";
+import { SharedModule } from "./shared/shared.module";
 
 // 注册语言/地区数据的函数，供 Angular 的日期、数字、货币等格式化功能使用。
-import { registerLocaleData } from "@angular/common";
+import { registerLocaleData, DATE_PIPE_DEFAULT_OPTIONS } from "@angular/common";
 
-// Angular 内置的中文地区数据。zh 是本文件接收该默认导出时使用的变量名。
-import zh from "@angular/common/locales/zh";
+// Angular 内置的日语地区数据。这里仅导入日语版本，不会引入其他语言包。
+import ja from "@angular/common/locales/ja";
 
 // Material 分页器的国际化配置类，集中管理「每页」「下一页」等文字。
 // 稍后会创建它的实例，并通过 providers 提供给应用中的分页器。
 import { MatPaginatorIntl } from "@angular/material/paginator";
 
-// 这是项目自己封装的模块，集中导入并导出了 Material 按钮、表格、弹窗、输入框等模块。
-// 在下面的 imports 中引入它后，本模块的组件模板就能使用这些 Material 组件。
-import { MaterialModule } from "./shared/material.module";
-
 // 根组件：整个应用的最外层组件，本项目的模板内容是 <router-outlet>。
 import { AppComponent } from "./app.component";
 
-// 通用 SVG 图标组件，模板中通过 <app-icon name="ticket"> 等方式使用。
-import { IconComponent } from "./shared/icon.component";
-
-// 通用说明/确认弹窗，用于使用指南、删除确认等场景。
-import { InfoDialogComponent } from "./shared/info-dialog.component";
-
-// 登录页面组件，负责账号密码输入、表单校验和调用模拟登录服务。
+// 登录页面组件负责收集账号、密码，再由 AuthService 发起登录请求。
 import { LoginComponent } from "./pages/login/login.component";
 
-// 优惠券工作台组件：同时承载列表页和概览页，由路由 data 区分显示内容。
-import { CouponsComponent } from "./pages/coupons/coupons.component";
-
-// 优惠券表单弹窗组件，用于新建、编辑以及只读查看详情。
-import { CouponDialogComponent } from "./pages/coupons/coupon-dialog.component";
-
-// 登录路由守卫：进入受保护的页面前，检查当前浏览器中是否存在有效的登录状态。
-import { AuthGuard } from "./core/auth.service";
-
-// 把中文格式化数据注册到 Angular 中，供指定中文 locale 的管道等功能使用。
-// 注意：注册数据不会自动把整个应用的默认语言改为中文，也不会翻译界面文案。
-// 默认 locale 由 LOCALE_ID 决定；本文件没有覆盖它，因此仍使用默认的 en-US。
-// 如需全局使用中文格式，可以另外提供 { provide: LOCALE_ID, useValue: "zh" }，
-// 并从 @angular/core 导入 LOCALE_ID。下面的分页中文文字则是单独配置的。
-registerLocaleData(zh);
+// 注册地区数据后，还要在下面的 providers 里指定 ja-JP，Angular 的管道才会默认按日本习惯格式化。
+// 这两步不会自动翻译按钮、表单和校验提示。界面文案以及 Express 返回的消息都直接使用日语。
+registerLocaleData(ja);
 
 /**
- * 创建一个使用中文文字的分页器配置对象。
+ * 创建一个使用日文文字的分页器配置对象。
  *
  * 这是一个普通函数；在后面的 providers 中，它会被登记为「工厂函数」。
  * 当 Angular 需要提供 MatPaginatorIntl 时，会调用它取得配置对象。
@@ -86,32 +66,32 @@ function paginatorIntl(): MatPaginatorIntl {
   // 先创建 Material 默认的分页文字配置，再按项目需要修改其中的属性。
   const intl = new MatPaginatorIntl();
 
-  // 页容量选择框旁的文字，例如「每页 6」。
+  // 页容量选择框旁的文字，例如「表示件数 6」。
   // 这里只修改文字；每页多少条、可选哪些条数，配置在 coupons.component.html 中。
-  intl.itemsPerPageLabel = "每页";
+  intl.itemsPerPageLabel = "表示件数";
 
   // 翻页按钮的提示文字，同时也是屏幕阅读器可以读取的无障碍标签。
-  intl.nextPageLabel = "下一页";
-  intl.previousPageLabel = "上一页";
-  intl.firstPageLabel = "第一页";
-  intl.lastPageLabel = "最后一页";
+  intl.nextPageLabel = "次のページ";
+  intl.previousPageLabel = "前のページ";
+  intl.firstPageLabel = "最初のページ";
+  intl.lastPageLabel = "最後のページ";
 
-  // 覆盖默认的范围文字生成函数，例如显示「1–6 条，共 12 条」。
+  // 覆盖默认的范围文字生成函数，例如显示「1–6件 / 全12件」。
   // page：当前页索引，从 0 开始；第一页是 0，第二页是 1。
   // size：每页显示多少条；length：当前查询结果的总条数。
   //
   // length === 0 ? ... : ... 是三元表达式：没有数据时返回前者，否则返回后者。
   // 起始序号 = page * size + 1，因为用户看到的条目序号从 1 开始。
   // 结束序号用 Math.min 限制，避免最后一页不足 size 条时显示超出总数的序号。
-  // 例如 page=1、size=6、length=10，结果为「7–10 条，共 10 条」。
+  // 例如 page=1、size=6、length=10，结果为「7–10件 / 全10件」。
   // 反引号中的 ${...} 是模板字符串，可以把计算结果插入文字中。
-  // 此函数只负责生成文字；实际列表分页由 CouponsComponent 处理。
+  // 此函数只生成文字。组件把页码转成从 1 开始，真正的分页由 Express 执行。
   intl.getRangeLabel = (page, size, length) =>
     length === 0
-      ? "0 条，共 0 条"
-      : `${page * size + 1}–${Math.min((page + 1) * size, length)} 条，共 ${length} 条`;
+      ? "0件"
+      : `${page * size + 1}–${Math.min((page + 1) * size, length)}件 / 全${length}件`;
 
-  // 把配置好的对象交给 Angular，后续分页器就可以使用这些中文标签。
+  // 把配置好的对象交给 Angular，后续分页器就可以使用这些日文标签。
   return intl;
 }
 
@@ -125,16 +105,9 @@ function paginatorIntl(): MatPaginatorIntl {
   declarations: [
     // 应用外壳，提供路由页面的显示位置。
     AppComponent,
-    // 各页面复用的图标。
-    IconComponent,
-    // 通过 MatDialog 打开的通用说明/确认弹窗。
-    InfoDialogComponent,
-    // 路由 /login 对应的登录页面。
+    // 登录页和管理后台外壳是两个根路由入口。其他页面由各自的功能模块声明。
     LoginComponent,
-    // 路由 /coupons 和 /overview 共用的工作台页面。
-    CouponsComponent,
-    // 通过 MatDialog 打开的优惠券新建/编辑/详情弹窗。
-    CouponDialogComponent,
+    LayoutComponent,
   ],
 
   // imports：导入其他模块，使用它们导出的组件、指令、管道以及提供的相关能力。
@@ -143,53 +116,14 @@ function paginatorIntl(): MatPaginatorIntl {
   imports: [
     // 浏览器运行环境及常用模板功能。
     BrowserModule,
+    // 在根模块导入一次，AuthService 和 CouponService 就可以注入同一个 HttpClient。
+    HttpClientModule,
     // Angular 动画支持。
     BrowserAnimationsModule,
-    // 响应式表单功能。
-    ReactiveFormsModule,
-    // 本项目需要的 Angular Material 组件集合。
-    MaterialModule,
-
-    // forRoot() 配置应用的根路由，并提供路由服务；通常只在根级配置一次。
-    // 以后拆分功能模块时，可使用 RouterModule.forChild(...) 添加该模块的路由。
-    // 路由表按从上到下的顺序匹配，因此兜底的 ** 要放在最后。
-    // path 写 URL 的路径部分，不带开头的 /，例如 "login" 对应 /login。
-    // 匹配成功后，指定的 component 会显示在 AppComponent 的 <router-outlet> 中。
-    RouterModule.forRoot([
-      // 登录页无需守卫，未登录的用户也能进入并填写账号密码。
-      { path: "login", component: LoginComponent },
-      {
-        // 优惠券管理页，例如 http://localhost:4200/coupons。
-        path: "coupons",
-        component: CouponsComponent,
-
-        // canActivate 中的守卫决定是否允许激活这个页面。
-        // 本项目 AuthGuard 在已登录时返回 true；否则返回指向 /login 的 UrlTree。
-        // UrlTree 是路由地址的结构化表示，Angular 根据它跳转到登录页。
-        // 这里检查的是前端模拟登录状态；真实系统还需要后端校验访问权限。
-        canActivate: [AuthGuard],
-      },
-      {
-        // 数据概览页复用 CouponsComponent，避免重复实现侧栏、顶栏等工作台结构。
-        path: "overview",
-        component: CouponsComponent,
-        // 概览页同样要求先登录。
-        canActivate: [AuthGuard],
-
-        // data 是开发者自定义的静态路由数据，不会作为查询参数拼到 URL 中。
-        // CouponsComponent 在 ngOnInit 中读取 route.snapshot.data["overview"]。
-        // true 时显示统计概览；/coupons 没有这个标记，因此显示优惠券列表。
-        data: { overview: true },
-      },
-
-      // 访问网站根路径 / 时，自动转到 /coupons，之后仍会执行该页面的登录守卫。
-      // pathMatch: "full" 要求剩余路径完全匹配空路径，避免空路径前缀匹配到其他页面。
-      { path: "", redirectTo: "coupons", pathMatch: "full" },
-
-      // ** 是通配符：未被前面规则匹配的路径都转到 /coupons。
-      // 例如输入 /unknown，最终进入管理页；若未登录，再由守卫引导到登录页。
-      { path: "**", redirectTo: "coupons" },
-    ]),
+    // SharedModule 导出表单、Material、图标等公共模板依赖。
+    SharedModule,
+    // 路由表移到单独文件，详见 RouterModule.forRoot 和子模块的 forChild。
+    AppRoutingModule,
   ],
 
   // providers：配置 Angular 的依赖注入（DI），即由 Angular 管理依赖对象的提供方式。
@@ -198,11 +132,20 @@ function paginatorIntl(): MatPaginatorIntl {
   // provide: MatPaginatorIntl 表示「当有人请求 MatPaginatorIntl 这个依赖时」。
   // useFactory: paginatorIntl 表示「调用 paginatorIntl 函数来创建要提供的对象」。
   // 这里传的是函数本身，没有写 paginatorIntl()，调用时机由 Angular 决定。
-  // 这样，应用中没有另行覆盖此配置的 Material 分页器，就会共用这套中文文字。
+  // 这样，应用中没有另行覆盖此配置的 Material 分页器，就会共用这套日文文字。
   //
   // AuthService、AuthGuard、CouponService 已使用 @Injectable({ providedIn: "root" })，
   // 表示由应用根级注入器提供，所以不需要在这里重复登记它们。
-  providers: [{ provide: MatPaginatorIntl, useFactory: paginatorIntl }],
+  providers: [
+    // 全局默认语言和币种。DatePipe 使用日本时间显示订单的时间戳，避免跨地区访问时日期不一致。
+    { provide: LOCALE_ID, useValue: "ja-JP" },
+    { provide: DEFAULT_CURRENCY_CODE, useValue: "JPY" },
+    { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { timezone: "+0900" } },
+    { provide: MatPaginatorIntl, useFactory: paginatorIntl },
+    // useClass 让 Angular 创建 ApiInterceptor。multi: true 把它加入拦截器数组，
+    // 这样可以同时注册多个拦截器。只在文件顶部 import 类不会让 HTTP 请求经过它。
+    { provide: HTTP_INTERCEPTORS, useClass: ApiInterceptor, multi: true },
+  ],
 
   // bootstrap：指定启动根模块时要创建的根组件。
   // AppComponent 的 selector 是 "app-root"，与 index.html 中的 <app-root> 对应。

@@ -1,0 +1,259 @@
+<div class="ops">
+  <header class="heading">
+    <div>
+      <div class="line">
+        <h1>クーポンセンター</h1>
+        <span class="pill" [class.amber]="dirty">{{
+          dirty ? "未保存の変更があります" : "コアラアプリ"
+        }}</span>
+      </div>
+      <p *ngIf="versions">
+        最終公開 {{ versions.publishedAt | date: "yyyy/MM/dd HH:mm" }} ·
+        下書きは管理画面にのみ保存されます
+      </p>
+    </div>
+    <div class="actions">
+      <button
+        mat-stroked-button
+        [disabled]="!versions || busy || uploading"
+        (click)="save(false)"
+      >
+        下書き保存
+      </button>
+      <button
+        mat-flat-button
+        color="primary"
+        [disabled]="!versions || busy || uploading"
+        (click)="save(true)"
+      >
+        <app-icon name="check"></app-icon>公開する
+      </button>
+    </div>
+  </header>
+  <div *ngIf="error" role="alert" class="form-error">
+    {{ error }}
+    <button mat-button *ngIf="!versions" (click)="load()">再読み込み</button>
+  </div>
+  <div *ngIf="!versions && !error" class="loading">
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  </div>
+  <div class="workspace" *ngIf="versions && preview">
+    <fieldset [formGroup]="form" [disabled]="busy">
+      <section class="panel">
+        <div class="bar">
+          <h2>ページ設定</h2>
+          <button
+            mat-stroked-button
+            (click)="file.click()"
+            [disabled]="uploading"
+          >
+            画像を選択</button
+          ><input
+            hidden
+            type="file"
+            #file
+            accept="image/png,image/jpeg,image/webp"
+            (change)="image(file)"
+          />
+        </div>
+        <div class="fields">
+          <label
+            >ページタイトル<input
+              formControlName="title"
+              maxlength="24" /></label
+          ><label
+            >説明<input formControlName="subtitle" maxlength="60"
+          /></label>
+        </div>
+        <div class="line categories">
+          <b>カテゴリ</b>
+          <button
+            type="button"
+            class="pill"
+            *ngFor="let name of categories"
+            [attr.aria-label]="'カテゴリを削除' + name"
+            (click)="removeCategory(name)"
+          >
+            {{ name }} ×
+          </button>
+          <input
+            aria-label="新しいカテゴリ"
+            placeholder="新しいカテゴリ"
+            [(ngModel)]="newCategory"
+            [ngModelOptions]="{ standalone: true }"
+            maxlength="10"
+            (keydown.enter)="addCategory()"
+          />
+          <button class="plain" (click)="addCategory()">＋ 追加</button>
+        </div>
+        <div class="line">
+          <small>バナーは512 KB以下のPNG、JPEG、WebPに対応しています。</small
+          ><button
+            class="plain"
+            *ngIf="preview.banner"
+            (click)="form.controls.banner.setValue('')"
+          >
+            初期画像に戻す
+          </button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="bar">
+          <h2>
+            掲載クーポン <small>（{{ items.length }}）</small>
+          </h2>
+          <small>ドラッグまたは矢印で並べ替え</small>
+        </div>
+        <div class="line picker">
+          <select
+            [(ngModel)]="selection"
+            aria-label="クーポンを選択"
+            [ngModelOptions]="{ standalone: true }"
+          >
+            <option value="">掲載するクーポンを選択</option>
+            <option *ngFor="let c of available" [value]="c.id">
+              {{ c.name }} · {{ statuses[c.status] }}
+            </option></select
+          ><button mat-stroked-button [disabled]="!selection" (click)="add()">
+            追加
+          </button>
+        </div>
+        <div
+          formArrayName="items"
+          cdkDropList
+          (cdkDropListDropped)="drop($event)"
+        >
+          <div
+            *ngFor="let row of items.controls; let i = index"
+            [formGroupName]="i"
+            cdkDrag
+            cdkDragLockAxis="y"
+            [cdkDragDisabled]="busy"
+            class="placement"
+          >
+            <ng-container *ngIf="coupons.get(row.controls.couponId.value) as c">
+              <div class="row">
+                <span cdkDragHandle class="handle" aria-hidden="true">⠿</span>
+                <div class="coupon">
+                  <b>{{ c.name }}</b
+                  ><small
+                    >{{ value(c) }} · {{ row.value.category }} ·
+                    {{ statuses[c.status]
+                    }}{{
+                      campaignAvailable(c) ? "" : " · 現在配布対象外"
+                    }}</small
+                  >
+                </div>
+                <div class="line controls">
+                  <button
+                    class="plain"
+                    title="上へ"
+                    [attr.aria-label]="'上へ' + c.name"
+                    [disabled]="i === 0"
+                    (click)="move(i, i - 1)"
+                  >
+                    ↑</button
+                  ><button
+                    class="plain"
+                    title="下へ"
+                    [attr.aria-label]="'下へ' + c.name"
+                    [disabled]="i === items.length - 1"
+                    (click)="move(i, i + 1)"
+                  >
+                    ↓
+                  </button>
+                  <mat-slide-toggle
+                    color="primary"
+                    formControlName="online"
+                    [aria-label]="'掲載' + c.name"
+                    >{{
+                      row.value.online ? "掲載中" : "非掲載"
+                    }}</mat-slide-toggle
+                  >
+                  <button
+                    class="plain"
+                    [attr.aria-expanded]="expanded === c.id"
+                    (click)="expanded = expanded === c.id ? '' : c.id"
+                  >
+                    {{ expanded === c.id ? "閉じる" : "編集" }}
+                  </button>
+                  <button
+                    class="plain remove"
+                    (click)="items.removeAt(i)"
+                    [attr.aria-label]="'削除' + c.name"
+                  >
+                    <app-icon name="trash"></app-icon>
+                  </button>
+                </div>
+              </div>
+              <div *ngIf="expanded === c.id" class="fields rules">
+                <label
+                  >掲載カテゴリ<select formControlName="category">
+                    <option *ngFor="let name of categories">{{ name }}</option>
+                  </select></label
+                >
+                <label
+                  >対象者<select formControlName="scope">
+                    <option value="all">全ユーザー</option>
+                    <option value="new">新規ユーザー限定</option>
+                    <option value="member">会員限定</option>
+                  </select></label
+                >
+                <label
+                  >掲載開始日<input
+                    type="date"
+                    formControlName="start" /></label
+                ><label
+                  >掲載終了日<input type="date" formControlName="end"
+                /></label>
+                <label
+                  >1人あたりの上限（枚）<input
+                    type="number"
+                    formControlName="limit"
+                    min="1"
+                    max="999" /></label
+                ><label
+                  >1日あたりの上限（枚）<input
+                    type="number"
+                    formControlName="daily"
+                    min="1"
+                    max="999"
+                /></label>
+                <small class="full"
+                  >有効期間 {{ c.startDate | date: "yyyy/MM/dd" }} 〜
+                  {{
+                    c.endDate | date: "yyyy/MM/dd"
+                  }}。掲載中で、掲載期間と配布条件を満たす場合のみ表示されます。</small
+                >
+              </div></ng-container
+            >
+          </div>
+        </div>
+        <div class="empty" *ngIf="!items.length">
+          上のリストからクーポンを追加してください。
+        </div>
+      </section>
+    </fieldset>
+    <aside>
+      <div class="bar">
+        <h2>アプリプレビュー</h2>
+        <div class="seg">
+          <button [attr.aria-pressed]="!live" (click)="live = false">
+            編集中</button
+          ><button [attr.aria-pressed]="live" (click)="live = true">
+            公開中
+          </button>
+        </div>
+      </div>
+      <app-phone
+        [config]="live ? versions.published : preview"
+        [campaigns]="campaigns"
+        [counts]="versions.counts"
+        [coupons]="coupons"
+        [live]="live"
+        [busy]="busy"
+        (claim)="claim($event)"
+      ></app-phone>
+    </aside>
+  </div>
+</div>

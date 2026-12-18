@@ -42,11 +42,18 @@ mat-dialog-content {
   gap: 18px;
 }
 mat-form-field {
+  margin-bottom: 20px;
   width: 100%;
   min-width: 0;
 }
 .date-fields {
-  margin-top: 10px;
+  margin-top: 4px;
+}
+mat-hint,
+mat-error {
+  display: block;
+  padding-top: 4px;
+  line-height: 1.55;
 }
 .code-input {
   text-transform: uppercase;
@@ -86,6 +93,10 @@ mat-dialog-actions button {
   min-width: 88px;
 }
 @media (max-width: 520px) {
+  mat-dialog-actions {
+    padding: 14px !important;
+    gap: 4px;
+  }
   .two-cols {
     grid-template-columns: 1fr;
     gap: 0;

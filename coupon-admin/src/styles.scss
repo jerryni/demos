@@ -1,3 +1,4 @@
+@use "./operations";
 @use "@angular/material" as mat;
 @include mat.core();
 $green: (
@@ -33,7 +34,7 @@ $theme: mat.define-light-theme(
     ),
     typography: mat.define-typography-config(
         $font-family:
-          'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+          'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif',
       ),
     density: -2,
   )
@@ -59,9 +60,12 @@ body {
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
-    "PingFang SC",
-    "Microsoft YaHei",
+    "Hiragino Sans",
+    "Yu Gothic UI",
+    "Meiryo",
+    "Noto Sans JP",
     sans-serif;
+  line-break: strict;
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -116,9 +120,9 @@ a {
 }
 .brand-en {
   display: block;
-  font-size: 7px;
+  font-size: 9px;
   font-weight: 500;
-  letter-spacing: 1.55px;
+  letter-spacing: 0.9px;
   margin-top: 7px;
   color: #849473;
 }

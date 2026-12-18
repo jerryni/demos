@@ -1,0 +1,69 @@
+<form class="ops ops-dialog" (ngSubmit)="save()" #form="ngForm">
+  <h2 mat-dialog-title>{{ labels[data.action] }}</h2>
+  <mat-dialog-content>
+    <p *ngIf="data.row as r" class="notice">
+      {{ r.name }} · {{ r.userId }} · {{ r.phone }}
+    </p>
+    <p *ngIf="data.action === 'void'">
+      無効化すると、このユーザーはクーポンを利用できなくなります。取得履歴は残ります。
+    </p>
+    <p *ngIf="data.action === 'pay'">
+      決済を確定するとクーポンが使用済みになり、売上に反映されます。デモのため実際の請求は発生しません。
+    </p>
+    <p *ngIf="data.action === 'lock'">
+      注文後はクーポンが確保されます。詳細画面から決済またはキャンセルをお試しください。
+    </p>
+    <p *ngIf="data.action === 'cancel'">
+      注文をキャンセルするとクーポンは未使用に戻ります。
+    </p>
+    <p *ngIf="data.action === 'reissue'">
+      再発行すると残数が1枚減ります。元のクーポンは履歴に残り、再発行は1回のみ可能です。
+    </p>
+    <div class="fields" style="margin-top: 16px">
+      <label *ngIf="!data.row" class="full"
+        >ユーザーID<input
+          name="user"
+          required
+          [(ngModel)]="userId"
+          maxlength="12"
+          placeholder="例：U10001"
+        /><small>デモ用IDはU10001〜U16000です</small></label
+      >
+      <label class="full" *ngIf="choosing"
+        >発行するクーポン<select name="coupon" required [(ngModel)]="couponId">
+          <option value="">有効なクーポンを選択</option>
+          <option *ngFor="let c of choices" [value]="c.id">
+            {{ c.name }} · 残り {{ c.total - c.claimed }} 枚
+          </option>
+        </select></label
+      >
+      <label class="full"
+        >操作理由<textarea
+          name="reason"
+          required
+          [(ngModel)]="reason"
+          maxlength="100"
+          placeholder="操作の理由を入力してください"
+        ></textarea>
+      </label>
+    </div>
+    <div class="form-error" role="alert" *ngIf="error">{{ error }}</div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end"
+    ><button
+      type="button"
+      mat-stroked-button
+      mat-dialog-close
+      [disabled]="busy"
+    >
+      戻る</button
+    ><button
+      type="submit"
+      mat-flat-button
+      [color]="data.action === 'void' ? 'warn' : 'primary'"
+      [disabled]="busy || form.invalid || !reason.trim()"
+    >
+      {{ labels[data.action] }}
+    </button></mat-dialog-actions
+  >
+</form>

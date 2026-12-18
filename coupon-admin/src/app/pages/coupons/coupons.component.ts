@@ -4,19 +4,30 @@ import { ActivatedRoute } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { PageEvent } from "@angular/material/paginator";
-import { finalize, Subject, takeUntil } from "rxjs";
-import { AuthService } from "../../core/auth.service";
+import {
+  catchError,
+  EMPTY,
+  finalize,
+  forkJoin,
+  of,
+  Subject,
+  switchMap,
+  takeUntil,
+} from "rxjs";
 import {
   Coupon,
   CouponStatus,
   CouponType,
-  couponStatus,
+  CouponFilter,
+  CouponStatistics,
   couponValue,
+  relativeDate,
   TYPE_LABELS,
   STATUS_LABELS,
 } from "../../core/coupon.model";
 import { CouponService } from "../../core/coupon.service";
 import { CouponDialogComponent } from "./coupon-dialog.component";
+import { downloadCsv } from "../../shared/csv";
 import { InfoDialogComponent } from "../../shared/info-dialog.component";
 @Component({
   selector: "app-coupons",
@@ -25,18 +36,27 @@ import { InfoDialogComponent } from "../../shared/info-dialog.component";
 })
 export class CouponsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+  // 每次进入页面、查询、翻页或保存成功，都通过这个 Subject 触发一次加载。
+  private reload$ = new Subject<void>();
+  // coupons 只保存当前页。total 是符合筛选条件的总数，统计卡片则单独读取全库数据。
   coupons: Coupon[] = [];
+  total = 0;
+  stats?: CouponStatistics;
+
   loading = true;
   busy = false;
   error = "";
-  mobileMenu = false;
+
   overview = false;
   pageIndex = 0;
   pageSize = 6;
   selected = new Set<string>();
-  status: "all" | CouponStatus = "all";
-  applied = { query: "", type: "all" };
-  filterForm = this.fb.nonNullable.group({ query: [""], type: ["all"] });
+  // 区分“输入框里还没提交的内容”和“已经应用到列表的条件”，保证翻页和导出一致。
+  applied: CouponFilter = { keyword: "", type: "all", status: "all" };
+  filterForm = this.fb.nonNullable.group({
+    query: [""],
+    type: this.fb.nonNullable.control<CouponFilter["type"]>("all"),
+  });
   readonly columns = [
     "select",
     "name",
@@ -49,143 +69,173 @@ export class CouponsComponent implements OnInit, OnDestroy {
   readonly types = TYPE_LABELS;
   readonly statuses = STATUS_LABELS;
   readonly statusTabs: { id: "all" | CouponStatus; label: string }[] = [
-    { id: "all", label: "全部优惠券" },
-    { id: "active", label: "进行中" },
-    { id: "scheduled", label: "未开始" },
-    { id: "expired", label: "已过期" },
-    { id: "paused", label: "已停用" },
+    { id: "all", label: "すべて" },
+    { id: "active", label: "実施中" },
+    { id: "scheduled", label: "開始前" },
+    { id: "expired", label: "期限切れ" },
+    { id: "paused", label: "停止中" },
   ];
   readonly typeList: CouponType[] = ["cash", "discount", "shipping"];
-  readonly today = new Date();
-  getStatus = couponStatus;
+
+  getStatus = (coupon: Coupon) => coupon.status;
   getValue = couponValue;
   constructor(
     private fb: FormBuilder,
     private api: CouponService,
-    public auth: AuthService,
+
     private dialog: MatDialog,
     private snack: MatSnackBar,
     private route: ActivatedRoute,
   ) {}
   ngOnInit(): void {
     this.overview = this.route.snapshot.data["overview"] === true;
+    this.reload$
+      .pipe(
+        // 快速切换状态时可能有多个请求在途。switchMap 取消上次订阅，
+        // 保证表格最终显示最近一次查询的结果，防止慢响应覆盖新数据。
+        switchMap(() => {
+          this.loading = true;
+          this.error = "";
+          this.selected.clear();
+          // forkJoin 并行发出请求，全部结束后一次更新视图。个人资料由外层 LayoutComponent 加载。
+          // 概览页不需要明细。Material 的第一页索引为 0，接口的第一页页码为 1。
+          return forkJoin({
+            stats: this.api.statistics(),
+            page: this.overview
+              ? of(null)
+              : this.api.list(this.applied, this.pageIndex + 1, this.pageSize),
+          }).pipe(
+            // 在本次请求内部捕获错误，外层的 reload$ 仍可继续接收“重新加载”事件。
+            catchError((error: Error) => {
+              this.error = error.message;
+              return EMPTY;
+            }),
+            finalize(() => (this.loading = false)),
+          );
+        }),
+        // 切换路由销毁组件时，同时取消事件监听和未完成的 HTTP 请求。
+        takeUntil(this.destroy$),
+      )
+      .subscribe(({ stats, page }) => {
+        this.stats = stats;
+        if (page) {
+          this.coupons = page.list;
+          this.total = page.total;
+          // 删除末页最后一张券后，服务器会返回新的最后一页，分页器要跟着回退。
+          this.pageIndex = page.page - 1;
+          this.pageSize = page.pageSize;
+        }
+      });
     this.load();
   }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
+
   load(): void {
-    this.loading = true;
-    this.error = "";
-    this.api
-      .list()
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => (this.loading = false)),
-      )
-      .subscribe({
-        next: (coupons) => {
-          this.coupons = coupons;
-          this.selected.clear();
-          this.pageIndex = Math.min(
-            this.pageIndex,
-            Math.max(0, Math.ceil(this.filtered.length / this.pageSize) - 1),
-          );
-        },
-        error: (error: Error) => (this.error = error.message),
-      });
+    this.reload$.next();
   }
-  get filtered(): Coupon[] {
-    const query = this.applied.query.trim().toLowerCase();
-    return this.coupons.filter(
-      (coupon) =>
-        (this.status === "all" || couponStatus(coupon) === this.status) &&
-        (this.applied.type === "all" || coupon.type === this.applied.type) &&
-        (!query ||
-          coupon.name.toLowerCase().includes(query) ||
-          coupon.code.toLowerCase().includes(query)),
-    );
-  }
-  get visible(): Coupon[] {
-    return this.filtered.slice(
-      this.pageIndex * this.pageSize,
-      (this.pageIndex + 1) * this.pageSize,
-    );
-  }
-  get claimed(): number {
-    return this.coupons.reduce((sum, coupon) => sum + coupon.claimed, 0);
-  }
-  get used(): number {
-    return this.coupons.reduce((sum, coupon) => sum + coupon.used, 0);
-  }
+
   get rate(): string {
-    return this.claimed ? ((this.used / this.claimed) * 100).toFixed(1) : "0.0";
+    return this.stats?.claimed
+      ? ((this.stats.used / this.stats.claimed) * 100).toFixed(1)
+      : "0.0";
   }
+
   count(status: "all" | CouponStatus): number {
-    return status === "all"
-      ? this.coupons.length
-      : this.coupons.filter((coupon) => couponStatus(coupon) === status).length;
+    if (!this.stats) return 0;
+    return status === "all" ? this.stats.total : this.stats.byStatus[status];
   }
+
   countType(type: CouponType): number {
-    return this.coupons.filter((coupon) => coupon.type === type).length;
+    return this.stats?.byType[type] ?? 0;
   }
+
   usage(coupon: Coupon): number {
     return coupon.total
       ? Math.min(100, (coupon.claimed / coupon.total) * 100)
       : 0;
   }
   search(): void {
-    this.applied = this.filterForm.getRawValue();
+    const { query, type } = this.filterForm.getRawValue();
+    this.applied = { keyword: query.trim(), type, status: this.applied.status };
     this.resetPage();
   }
   resetFilters(): void {
     this.filterForm.reset({ query: "", type: "all" });
-    this.applied = { query: "", type: "all" };
-    this.status = "all";
+    this.applied = { keyword: "", type: "all", status: "all" };
     this.resetPage();
   }
   selectStatus(status: "all" | CouponStatus): void {
-    this.status = status;
+    this.applied = { ...this.applied, status };
     this.resetPage();
   }
   resetPage(): void {
+    // 筛选条件变化后从第一页查询，避免沿用上一个条件下的页码。
     this.pageIndex = 0;
-    this.selected.clear();
+    this.load();
   }
   paginate(event: PageEvent): void {
     this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.selected.clear();
+    this.load();
   }
   toggle(id: string): void {
     this.selected.has(id) ? this.selected.delete(id) : this.selected.add(id);
   }
   get allSelected(): boolean {
     return (
-      !!this.visible.length &&
-      this.visible.every((coupon) => this.selected.has(coupon.id))
+      !!this.coupons.length &&
+      this.coupons.every((coupon) => this.selected.has(coupon.id))
     );
   }
   toggleAll(): void {
     if (this.allSelected) this.selected.clear();
-    else this.visible.forEach((coupon) => this.selected.add(coupon.id));
+    else this.coupons.forEach((coupon) => this.selected.add(coupon.id));
   }
-  edit(coupon?: Coupon, readonly = false): void {
+  edit(coupon?: Coupon): void {
+    if (this.busy || this.loading) return;
+    if (!coupon) {
+      this.openEditor();
+      return;
+    }
+    // 现在多个浏览器共用数据。打开编辑或详情前重新请求单条记录，防止显示旧列表的快照。
+    this.busy = true;
+    this.api
+      .detail(coupon.id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => (this.busy = false)),
+      )
+      .subscribe({
+        next: (latest) => this.openEditor(latest),
+        error: (error: Error) => {
+          this.notify(error.message);
+          this.load();
+        },
+      });
+  }
+
+  private openEditor(coupon?: Coupon): void {
     this.dialog
       .open(CouponDialogComponent, {
         width: "640px",
         maxWidth: "94vw",
-        autoFocus: readonly ? "dialog" : "first-tabbable",
-        data: { coupon, readonly },
+        autoFocus: "first-tabbable",
+        data: { coupon },
       })
       .afterClosed()
       .pipe(takeUntil(this.destroy$))
       .subscribe((saved) => {
         if (saved) {
-          this.notify(coupon ? "优惠券已更新" : "优惠券创建成功");
+          this.notify(
+            coupon ? "クーポンを更新しました" : "クーポンを作成しました",
+          );
+          // 新增后清空筛选，让新券显示在第一页。编辑后保留筛选并刷新当前页。
           if (!coupon) this.resetFilters();
-          this.load();
+          else this.load();
         }
       });
   }
@@ -197,13 +247,13 @@ export class CouponsComponent implements OnInit, OnDestroy {
         data: {
           title:
             coupons.length > 1
-              ? `删除这 ${coupons.length} 张优惠券？`
-              : "删除这张优惠券？",
+              ? `選択した${coupons.length} 件のクーポンを削除しますか？`
+              : "このクーポンを削除しますか？",
           message:
             coupons.length > 1
-              ? "选中的优惠券将从列表中移除，删除后无法恢复。"
-              : `“${coupons[0].name}”将从列表中移除，删除后无法恢复。`,
-          confirm: "确认删除",
+              ? "選択したクーポンは一覧から削除されます。削除後は復元できません。"
+              : `「${coupons[0].name}」を一覧から削除します。削除後は復元できません。`,
+          confirm: "削除する",
           danger: true,
         },
       })
@@ -220,7 +270,7 @@ export class CouponsComponent implements OnInit, OnDestroy {
           )
           .subscribe({
             next: () => {
-              this.notify("优惠券已删除");
+              this.notify("クーポンを削除しました");
               this.load();
             },
             error: (error: Error) => this.notify(error.message),
@@ -241,7 +291,11 @@ export class CouponsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: () => {
-          this.notify(coupon.enabled ? "优惠券已停用" : "优惠券已启用");
+          this.notify(
+            coupon.enabled
+              ? "クーポンを停止しました"
+              : "クーポンを有効にしました",
+          );
           this.load();
         },
         error: (error: Error) => this.notify(error.message),
@@ -250,68 +304,62 @@ export class CouponsComponent implements OnInit, OnDestroy {
   async copyCode(coupon: Coupon): Promise<void> {
     try {
       await navigator.clipboard.writeText(coupon.code);
-      this.notify("优惠码已复制");
+      this.notify("クーポンコードをコピーしました");
     } catch {
-      this.notify("复制失败，请在优惠券详情中手动复制优惠码。");
+      this.notify(
+        "コピーできませんでした。クーポン詳細でコードを選択してコピーしてください。",
+      );
     }
   }
   exportCsv(): void {
+    if (this.busy || this.loading) return;
+    this.busy = true;
+    this.api
+      .exportRows(this.applied)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => (this.busy = false)),
+      )
+      .subscribe({
+        next: (coupons) => this.downloadCsv(coupons),
+        error: (error: Error) => this.notify(error.message),
+      });
+  }
+
+  // CSV 仍在浏览器中生成。此处的 coupons 是导出接口返回的全部匹配行。
+  private downloadCsv(coupons: Coupon[]): void {
     const rows: (string | number)[][] = [
       [
         "名称",
-        "优惠码",
-        "类型",
-        "优惠",
-        "使用门槛",
-        "开始日期",
-        "结束日期",
-        "发行总量",
-        "已领取",
-        "已核销",
-        "状态",
+        "クーポンコード",
+        "種類",
+        "割引内容",
+        "最低購入金額",
+        "開始日",
+        "終了日",
+        "発行上限",
+        "取得済み",
+        "利用済み",
+        "ステータス",
       ],
-      ...this.filtered.map((c) => [
+      ...coupons.map((c) => [
         c.name,
         c.code,
         this.types[c.type],
         couponValue(c),
         c.minimum,
-        c.startDate,
-        c.endDate,
+        c.startDate.replace(/-/g, "/"),
+        c.endDate.replace(/-/g, "/"),
         c.total,
         c.claimed,
         c.used,
-        this.statuses[couponStatus(c)],
+        this.statuses[c.status],
       ]),
     ];
-    const escape = (value: string | number): string => {
-      const raw = String(value);
-      return `"${(/^[=+@\-\t\r\n]/.test(raw) ? "'" + raw : raw).replace(/"/g, '""')}"`;
-    };
-    const url = URL.createObjectURL(
-      new Blob(
-        ["\uFEFF" + rows.map((row) => row.map(escape).join(",")).join("\r\n")],
-        { type: "text/csv;charset=utf-8;" },
-      ),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `优惠券列表-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.notify(`已导出 ${this.filtered.length} 张优惠券`);
-  }
-  help(): void {
-    this.dialog.open(InfoDialogComponent, {
-      width: "490px",
-      data: {
-        title: "用一点优惠，连接更多美好",
-        message:
-          "01  创建优惠\n点击「新建优惠券」，设置金额、门槛、有效期和发行量。\n\n02  找到所需\n按名称、优惠码或类型查询，切换标签查看不同状态。\n\n03  轻松管理\n编辑、停用或删除优惠券，也可以导出当前筛选结果。\n\n这里是纯前端演示工作台，所有修改仅保存在当前浏览器。登录账号：admin / admin123。",
-      },
-    });
+    downloadCsv("クーポン一覧-" + relativeDate(0), rows);
+    this.notify(`出力件数：${coupons.length} 件`);
   }
   private notify(message: string): void {
-    this.snack.open(message, "知道了", { duration: 3500 });
+    this.snack.open(message, "閉じる", { duration: 3500 });
   }
 }

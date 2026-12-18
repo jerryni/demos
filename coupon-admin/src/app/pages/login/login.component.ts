@@ -32,6 +32,8 @@ export class LoginComponent {
     this.error = "";
     this.loading = true;
     const value = this.form.getRawValue();
+    // 订阅后才发出 POST /api/auth/login。成功并保存 Token 后再跳转，
+    // 密码错误时停留在表单。finalize 在成功和失败时都会恢复登录按钮。
     this.auth
       .login(value.username, value.password, value.remember)
       .pipe(finalize(() => (this.loading = false)))

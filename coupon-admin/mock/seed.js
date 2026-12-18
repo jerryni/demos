@@ -1,24 +1,24 @@
-import { Coupon, CouponType, relativeDate } from "./coupon.model";
-export function seedCoupons(): Coupon[] {
-  const rows: [
-    string,
-    string,
-    CouponType,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    boolean,
-  ][] = [
+const { localDate } = require("./utils/date");
+
+// 根据第一次启动服务的日期生成有效期。只在创建 coupons.json 时调用一次，
+// 这样示例中既有进行中的券，也有未开始和已过期的券，重启不会让它们重新计时。
+function relativeDate(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return localDate(date);
+}
+
+function seedCoupons() {
+  // 每行依次保存名称、优惠码、类型、优惠值、门槛、发行数、领取数、核销数、
+  // 起止日期偏移量（天）及启用状态。下方的 map 将它们转换成接口所需的对象。
+  // 金额都为整数日元。定率券的 value 表示减免百分比，例如 15 代表减免 15%。
+  const rows = [
     [
-      "冬日暖心好礼",
+      "冬のお買い物クーポン",
       "WINTER2026",
       "cash",
-      50,
-      299,
+      500,
+      2990,
       2000,
       1286,
       864,
@@ -27,11 +27,11 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "新朋友见面礼",
+      "初回限定クーポン",
       "WELCOME20",
       "cash",
-      20,
-      99,
+      200,
+      990,
       5000,
       3420,
       2198,
@@ -40,10 +40,10 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "周末轻松购",
+      "週末限定セール",
       "WEEKEND85",
       "discount",
-      8.5,
+      15,
       0,
       1500,
       938,
@@ -53,7 +53,7 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "把心意免费寄送",
+      "送料無料プレゼント",
       "FREESHIP",
       "shipping",
       0,
@@ -66,11 +66,11 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "会员专属礼遇",
+      "会員限定クーポン",
       "MEMBER100",
       "cash",
-      100,
-      699,
+      1000,
+      6990,
       800,
       526,
       381,
@@ -78,13 +78,13 @@ export function seedCoupons(): Coupon[] {
       21,
       true,
     ],
-    ["年末焕新计划", "NEWYEAR80", "cash", 80, 499, 2500, 0, 0, 10, 40, true],
+    ["年末セール", "NEWYEAR80", "cash", 800, 4990, 2500, 0, 0, 10, 40, true],
     [
-      "每周三的小确幸",
+      "水曜日のお楽しみ",
       "WEDNESDAY90",
       "discount",
-      9,
-      199,
+      10,
+      1990,
       1000,
       0,
       0,
@@ -93,11 +93,11 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "秋日告别特惠",
+      "秋の売り尽くしセール",
       "AUTUMN30",
       "cash",
-      30,
-      199,
+      300,
+      1990,
       2000,
       1826,
       1420,
@@ -106,11 +106,11 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "满心欢喜包邮券",
+      "配送料サービス",
       "DELIVERY",
       "shipping",
       0,
-      59,
+      590,
       1200,
       780,
       563,
@@ -119,11 +119,11 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "老朋友回归礼",
+      "おかえりクーポン",
       "COMEBACK60",
       "cash",
-      60,
-      399,
+      600,
+      3990,
       1500,
       628,
       324,
@@ -132,10 +132,10 @@ export function seedCoupons(): Coupon[] {
       false,
     ],
     [
-      "精选好物九折",
+      "厳選商品10% OFF",
       "SELECT90",
       "discount",
-      9,
+      10,
       0,
       2000,
       1102,
@@ -145,11 +145,11 @@ export function seedCoupons(): Coupon[] {
       true,
     ],
     [
-      "午后时光专享",
+      "午後限定クーポン",
       "AFTERNOON15",
       "cash",
-      15,
-      79,
+      150,
+      790,
       1000,
       314,
       208,
@@ -172,7 +172,9 @@ export function seedCoupons(): Coupon[] {
     endDate: relativeDate(r[9]),
     enabled: r[10],
     description:
-      "适用于店铺指定商品，每位用户限领一张，不可与其他优惠券叠加使用。",
+      "対象商品にご利用いただけます。お一人様1枚限り。他のクーポンとの併用はできません。",
     createdAt: new Date(Date.now() - i * 86400000).toISOString(),
   }));
 }
+
+module.exports = { seedCoupons };

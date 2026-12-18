@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA } from "@angular/material/dialog";
   template: `<div class="dialog-heading">
       <span class="dialog-symbol"
         ><app-icon [name]="data.danger ? 'trash' : 'help'"></app-icon></span
-      ><button mat-icon-button mat-dialog-close aria-label="关闭弹窗">
+      ><button mat-icon-button mat-dialog-close aria-label="ダイアログを閉じる">
         <app-icon name="close"></app-icon>
       </button>
     </div>
@@ -14,13 +14,13 @@ import { MAT_DIALOG_DATA } from "@angular/material/dialog";
       ><p class="info-body">{{ data.message }}</p></mat-dialog-content
     ><mat-dialog-actions align="end"
       ><button mat-stroked-button mat-dialog-close *ngIf="data.confirm">
-        取消</button
+        キャンセル</button
       ><button
         mat-flat-button
         [color]="data.danger ? 'warn' : 'primary'"
         [mat-dialog-close]="true"
       >
-        {{ data.confirm || "知道了" }}
+        {{ data.confirm || "閉じる" }}
       </button></mat-dialog-actions
     >`,
   styles: [

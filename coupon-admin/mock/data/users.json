@@ -1,0 +1,9 @@
+[
+  {
+    "id": "U1001",
+    "username": "admin",
+    "password": "admin123",
+    "displayName": "管理者",
+    "role": "運営担当"
+  }
+]

@@ -1,0 +1,148 @@
+.back {
+  display: inline-block;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 30%);
+  gap: 18px;
+  align-items: start;
+}
+.main {
+  min-width: 0;
+}
+.fields input,
+.fields select,
+.fields textarea {
+  width: 100%;
+  font-size: 13px;
+}
+.channel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--sub);
+}
+.channel .mat-mdc-checkbox {
+  --mdc-checkbox-selected-icon-color: var(--primary);
+}
+.validation {
+  color: #a24f39;
+}
+aside {
+  position: sticky;
+  top: 18px;
+}
+aside app-icon {
+  color: #698660;
+}
+.summary {
+  background: var(--wash);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.summary strong {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.summary p {
+  margin-top: 6px;
+}
+dl {
+  margin: 20px 0;
+  gap: 11px 14px;
+}
+dd {
+  text-align: right;
+  font-weight: 500;
+}
+.hint {
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.notice {
+  margin-bottom: 12px;
+}
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.search {
+  margin: 14px 0;
+  width: 100%;
+}
+.choices {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+.choice + .choice {
+  border-top: 1px solid var(--line);
+}
+.choice:hover,
+.chosen {
+  background: #f4f8ef;
+}
+.choice input[type="checkbox"] {
+  accent-color: var(--primary);
+  height: 16px;
+  width: 16px;
+  flex: none;
+  margin: 0;
+  cursor: pointer;
+}
+.choice strong {
+  font-weight: 550;
+}
+.meta {
+  display: grid;
+  gap: 3px;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.choice > small {
+  max-width: 35%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 960px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 500px) {
+  .buttons {
+    flex-direction: column;
+  }
+  .choice {
+    padding: 10px;
+    gap: 8px;
+  }
+  .choice > small {
+    font-size: 11px;
+  }
+  .channel {
+    gap: 6px;
+  }
+  .channel > span {
+    flex-basis: 100%;
+  }
+}
